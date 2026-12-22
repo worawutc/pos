@@ -485,49 +485,49 @@
                 </button>
                 <button onclick="resetDemoData()" class="px-4 py-2.5 bg-red-50 hover:bg-red-100 text-red-600 rounded-xl text-xs font-medium transition">
                     รีเซ็ตข้อมูลตัวอย่างเริ่มต้น
-                </button>
-            </div>
-        </section>
-    </main>
-
-    <!-- =====================================================================
-         MODALS (SAFETY SCREENING, CHECKOUT, STAFF PIN, DELIVERY QR, TOAST)
-         ===================================================================== -->
-
-    <!-- 1. Clinical Safety Pre-Order Modal -->
+    <!-- 1. Clinical Safety & Room Selection Pre-Order Modal -->
     <div id="modal-safety" class="hidden fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
             <div class="flex items-center gap-3 text-teal-800">
-                <div class="w-11 h-11 rounded-2xl bg-teal-100 flex items-center justify-center text-xl">
-                    <i class="fa-solid fa-shield-heart"></i>
+                <div class="w-11 h-11 rounded-2xl bg-teal-100 flex items-center justify-center text-xl shrink-0">
+                    <i class="fa-solid fa-bed-pulse"></i>
                 </div>
                 <div>
-                    <h3 class="font-bold text-lg leading-tight">คัดกรองความปลอดภัยก่อนสั่งอาหาร</h3>
-                    <p class="text-xs text-gray-500">เพื่อความปลอดภัยตามมาตรฐานโภชนบำบัดโรงพยาบาล</p>
+                    <h3 class="font-bold text-lg leading-tight">ระบุห้อง/เตียง และข้อมูลผู้รับประทาน</h3>
+                    <p class="text-xs text-gray-500">เพื่อการจัดส่งที่ถูกต้องและปลอดภัยตามมาตรฐานโรงพยาบาล</p>
                 </div>
             </div>
 
             <div class="space-y-3 text-sm">
-                <label class="block font-semibold text-gray-700">ผู้รับประทานอาหารชุดนี้คือใคร? <span class="text-red-500">*</span></label>
-                <div class="grid grid-cols-1 gap-2">
-                    <label class="flex items-center gap-2.5 p-3 border rounded-xl cursor-pointer hover:bg-teal-50/50">
-                        <input type="radio" name="eater-type" value="ญาติผู้ป่วย / ผู้เฝ้าไข้" checked class="w-4 h-4 text-teal-600">
-                        <span class="font-medium">ญาติผู้ป่วย / ผู้เฝ้าไข้</span>
-                    </label>
-                    <label class="flex items-center gap-2.5 p-3 border rounded-xl cursor-pointer hover:bg-teal-50/50">
-                        <input type="radio" name="eater-type" value="ผู้ป่วย (ได้รับอนุญาตจากแพทย์/พยาบาลแล้ว)" class="w-4 h-4 text-teal-600">
-                        <span class="font-medium">ผู้ป่วย <span class="text-xs text-teal-700 block font-normal">(ยืนยันว่าไม่ได้งดน้ำ/งดอาหาร และแพทย์อนุญาตให้ทานอาหารทั่วไปได้)</span></span>
-                    </label>
+                <div class="bg-teal-50/70 p-3 rounded-2xl border border-teal-200">
+                    <label class="block font-bold text-teal-950 mb-1.5">1. เลือกหอผู้ป่วย / ห้อง / เตียง <span class="text-red-500">*</span></label>
+                    <select id="modal-bed-select" class="w-full border-2 border-teal-500 bg-white rounded-xl px-3 py-2.5 text-sm font-bold text-gray-900 focus:outline-none">
+                        <!-- Populated dynamically -->
+                    </select>
                 </div>
 
                 <div>
-                    <label class="block font-semibold text-gray-700 mb-1">ข้อมูลการแพ้อาหาร / ข้อจำกัด (ถ้ามี)</label>
+                    <label class="block font-semibold text-gray-700 mb-1.5">2. ผู้รับประทานอาหารชุดนี้คือใคร? <span class="text-red-500">*</span></label>
+                    <div class="grid grid-cols-1 gap-2">
+                        <label class="flex items-center gap-2.5 p-2.5 border rounded-xl cursor-pointer hover:bg-teal-50/50">
+                            <input type="radio" name="eater-type" value="ญาติผู้ป่วย / ผู้เฝ้าไข้" checked class="w-4 h-4 text-teal-600">
+                            <span class="font-medium">ญาติผู้ป่วย / ผู้เฝ้าไข้</span>
+                        </label>
+                        <label class="flex items-center gap-2.5 p-2.5 border rounded-xl cursor-pointer hover:bg-teal-50/50">
+                            <input type="radio" name="eater-type" value="ผู้ป่วย (ได้รับอนุญาตจากแพทย์/พยาบาลแล้ว)" class="w-4 h-4 text-teal-600">
+                            <span class="font-medium">ผู้ป่วย <span class="text-xs text-teal-700 block font-normal">(ยืนยันว่าไม่ได้งดน้ำ/งดอาหาร และแพทย์อนุญาตให้ทานอาหารทั่วไปได้)</span></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-semibold text-gray-700 mb-1">3. ข้อมูลการแพ้อาหาร / ข้อจำกัด (ถ้ามี)</label>
                     <input type="text" id="safety-allergy-input" placeholder="เช่น แพ้อาหารทะเล, ไม่ทานเผ็ด, เบาหวาน (ไม่มีเว้นว่าง)" class="w-full border rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-teal-500 outline-none">
                 </div>
             </div>
 
             <button onclick="confirmSafetyScreening()" class="w-full py-3 bg-teal-700 hover:bg-teal-800 text-white font-bold rounded-2xl shadow-lg transition">
-                รับทราบและเริ่มเลือกเมนูอาหาร
+                ยืนยันห้อง/เตียง และเริ่มเลือกเมนูอาหาร
             </button>
         </div>
     </div>
@@ -754,7 +754,7 @@
             menu: safeLoadJSON('rama_pos_menu', DEFAULT_MENU),
             orders: safeLoadJSON('rama_pos_orders', []),
             cart: [],
-            currentBedId: '7A-701-1',
+            currentBedId: '',
             selectedCategory: 'ทั้งหมด',
             kitchenFilter: 'ACTIVE',
             safetyConfirmed: false,
@@ -932,20 +932,24 @@
             const bedParam = urlParams.get('bed');
             const roleParam = urlParams.get('role');
 
-            if (bedParam) {
-                const foundBed = state.beds.find(b => b.id === bedParam);
-                if (foundBed) state.currentBedId = foundBed.id;
-                enableCustomerLockedMode();
-            } else if (roleParam === 'staff') {
-                requestStaffAccess('kitchen');
-            }
-
             applySettingsToUI();
             initFirebaseSync();
             renderCustomerView();
             renderKitchenView();
             renderAdminView();
             updateKitchenBadge();
+
+            if (bedParam) {
+                const foundBed = state.beds.find(b => b.id === bedParam);
+                if (foundBed) state.currentBedId = foundBed.id;
+                enableCustomerLockedMode();
+                openSafetyModal(true);
+            } else if (roleParam === 'staff') {
+                requestStaffAccess('kitchen');
+            } else {
+                // Force room/bed selection on initial load when no specific bed QR parameter is present
+                openSafetyModal(false);
+            }
         };
 
         function applySettingsToUI() {
@@ -1039,7 +1043,8 @@
         // --- 5. CUSTOMER VIEW LOGIC ---
         function renderCustomerView() {
             const bedSelect = document.getElementById('customer-bed-select');
-            bedSelect.innerHTML = state.beds.map(b =>
+            const placeholderOption = `<option value="" ${!state.currentBedId ? 'selected' : ''} disabled>-- กรุณาเลือกหอผู้ป่วย / ห้อง / เตียง --</option>`;
+            bedSelect.innerHTML = placeholderOption + state.beds.map(b =>
                 `<option value="${b.id}" ${b.id === state.currentBedId ? 'selected' : ''}>${b.ward} • ${b.room} (${b.bed})</option>`
             ).join('');
 
@@ -1098,12 +1103,12 @@
         }
 
         function updateCart(menuId, delta) {
-            if (!state.safetyConfirmed) {
+            if (!state.safetyConfirmed || !state.currentBedId) {
                 openSafetyModal();
                 return;
             }
             const item = state.menu.find(m => m.id === menuId);
-            if (!item) return;
+            if (!item || !item.available) return;
 
             const existing = state.cart.find(c => c.id === menuId);
             if (existing) {
@@ -1131,22 +1136,42 @@
             }
         }
 
-        function openSafetyModal() {
+        function openSafetyModal(lockBedSelection = false) {
+            const modalBedSelect = document.getElementById('modal-bed-select');
+            if (modalBedSelect) {
+                const placeholder = `<option value="" ${!state.currentBedId ? 'selected' : ''} disabled>-- กรุณาเลือกหอผู้ป่วย / ห้อง / เตียง --</option>`;
+                modalBedSelect.innerHTML = placeholder + state.beds.map(b =>
+                    `<option value="${b.id}" ${b.id === state.currentBedId ? 'selected' : ''}>${b.ward} • ${b.room} (${b.bed})</option>`
+                ).join('');
+                modalBedSelect.disabled = lockBedSelection && Boolean(state.currentBedId);
+            }
             document.getElementById('modal-safety').classList.remove('hidden');
         }
 
         function confirmSafetyScreening() {
+            const modalBedSelect = document.getElementById('modal-bed-select');
+            const chosenBedId = modalBedSelect ? modalBedSelect.value : state.currentBedId;
+            if (!chosenBedId) {
+                showToast('กรุณาเลือกหอผู้ป่วย / ห้อง / เตียง ก่อนเริ่มสั่งอาหารครับ');
+                return;
+            }
+            state.currentBedId = chosenBedId;
+
             const selectedRadio = document.querySelector('input[name="eater-type"]:checked');
             state.eaterType = selectedRadio ? selectedRadio.value : 'ญาติผู้ป่วย / ผู้เฝ้าไข้';
             state.allergyNote = document.getElementById('safety-allergy-input').value.trim();
             state.safetyConfirmed = true;
 
+            const bedObj = state.beds.find(b => b.id === state.currentBedId);
+            const bedText = bedObj ? `${bedObj.ward} • ${bedObj.room} (${bedObj.bed})` : '';
+
             const banner = document.getElementById('customer-safety-banner');
             banner.className = 'cursor-pointer bg-emerald-50 border border-emerald-200 rounded-xl p-3 mb-4 flex items-center justify-between gap-2 text-xs sm:text-sm';
-            document.getElementById('safety-summary-text').innerHTML = `<strong>ผู้ทาน:</strong> ${state.eaterType} ${state.allergyNote ? `• <strong>แพ้/หมายเหตุ:</strong> ${state.allergyNote}` : ''}`;
+            document.getElementById('safety-summary-text').innerHTML = `<strong>จัดส่ง:</strong> ${bedText} • <strong>ผู้ทาน:</strong> ${state.eaterType} ${state.allergyNote ? `• <strong>แพ้/หมายเหตุ:</strong> ${state.allergyNote}` : ''}`;
 
             document.getElementById('modal-safety').classList.add('hidden');
-            showToast('บันทึกข้อมูลคัดกรองเรียบร้อย สามารถเลือกสั่งอาหารได้เลย');
+            renderCustomerView();
+            showToast(`เลือก ${bedText} เรียบร้อย สามารถสั่งอาหารได้เลย`);
         }
 
         function openCheckoutModal() {
