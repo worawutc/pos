@@ -67,13 +67,16 @@
                 </div>
             </div>
 
-            <!-- Current Logged-in Staff Badge + Role Switcher Tabs -->
-            <div class="flex items-center gap-2 flex-wrap">
+            <!-- Current Logged-in Staff Badge + Login Button / Role Switcher Tabs -->
+            <div class="flex items-center gap-2 flex-wrap ml-auto">
+                <button id="header-staff-login-btn" onclick="requestStaffAccess('kitchen')" class="bg-teal-900/80 hover:bg-teal-950 border border-teal-600/70 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold text-white shadow-xs transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-right-to-bracket text-teal-300"></i> เข้าสู่ระบบ
+                </button>
                 <div id="current-staff-badge" class="hidden items-center gap-1.5 bg-teal-950/80 border border-teal-600/60 px-3 py-1.5 rounded-xl text-xs text-teal-100">
                     <i class="fa-solid fa-user-check text-emerald-400"></i>
                     <span id="current-staff-name">เจ้าหน้าที่</span>
                 </div>
-                <div id="staff-nav-tabs" class="flex items-center bg-teal-900/70 p-1 rounded-xl border border-teal-700/60">
+                <div id="staff-nav-tabs" class="hidden items-center bg-teal-900/70 p-1 rounded-xl border border-teal-700/60">
                     <button id="tab-customer" onclick="switchRole('customer')" class="role-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-teal-900 shadow-sm transition">
                         <i class="fa-solid fa-mobile-screen mr-1"></i>1. สั่งอาหาร
                     </button>
@@ -145,9 +148,6 @@
             <!-- Customer Footer -->
             <div class="pt-6 pb-4 text-center text-xs text-gray-400 space-y-2">
                 <p>ภาชนะเมลามีนสำหรับบริการอาหารญาติ/ผู้ป่วย • สอบถามโทร <strong id="footer-call-center" class="text-gray-600">6565</strong></p>
-                <button onclick="requestStaffAccess('kitchen')" class="text-[11px] text-gray-400 hover:text-teal-700 underline">
-                    สำหรับเจ้าหน้าที่โภชนาการ
-                </button>
             </div>
 
             <!-- Floating Cart Summary Bar -->
@@ -1234,7 +1234,15 @@
         // --- 4. ROLE & ACCESS CONTROL ---
         function enableCustomerLockedMode() {
             state.isCustomerLockedMode = true;
-            document.getElementById('staff-nav-tabs').classList.add('hidden');
+            const navTabs = document.getElementById('staff-nav-tabs');
+            if (navTabs) {
+                navTabs.classList.add('hidden');
+                navTabs.classList.remove('flex');
+            }
+            const loginBtn = document.getElementById('header-staff-login-btn');
+            if (loginBtn && !state.isStaffAuthenticated) {
+                loginBtn.classList.remove('hidden');
+            }
             switchRole('customer');
         }
 
@@ -1272,7 +1280,11 @@
                     showToast('บัญชีของคุณมีสิทธิ์เข้าใช้งานเฉพาะหน้า "2. ครัว & จัดส่ง" เท่านั้น');
                     return;
                 }
-                document.getElementById('staff-nav-tabs').classList.remove('hidden');
+                const navTabs = document.getElementById('staff-nav-tabs');
+                if (navTabs) {
+                    navTabs.classList.remove('hidden');
+                    navTabs.classList.add('flex');
+                }
                 switchRole(targetRole);
                 return;
             }
@@ -1406,7 +1418,14 @@
                     staffBadge.classList.add('flex');
                 }
 
-                document.getElementById('staff-nav-tabs').classList.remove('hidden');
+                const loginBtn = document.getElementById('header-staff-login-btn');
+                if (loginBtn) loginBtn.classList.add('hidden');
+
+                const navTabs = document.getElementById('staff-nav-tabs');
+                if (navTabs) {
+                    navTabs.classList.remove('hidden');
+                    navTabs.classList.add('flex');
+                }
                 closeStaffPinModal();
 
                 logStaffActivity('เข้าสู่ระบบ (Login)', `เข้าใช้งานหน้า ${state.pendingStaffRole === 'admin' ? 'ตั้งค่า & QR' : 'ครัว & จัดส่ง'}`);
@@ -1443,6 +1462,14 @@
                 staffBadge.classList.add('hidden');
                 staffBadge.classList.remove('flex');
             }
+            const navTabs = document.getElementById('staff-nav-tabs');
+            if (navTabs) {
+                navTabs.classList.add('hidden');
+                navTabs.classList.remove('flex');
+            }
+            const loginBtn = document.getElementById('header-staff-login-btn');
+            if (loginBtn) loginBtn.classList.remove('hidden');
+
             switchRole('customer');
             showToast('ล็อกหน้าจอเจ้าหน้าที่แล้ว');
         }
