@@ -1,0 +1,1739 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบ POS สั่งอาหารหอผู้ป่วยพิเศษรวม - หน่วยโภชนาการ</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Prompt & Sarabun for clean Thai medical UI -->
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- QRCode.js for generating Bed QR & Payment QR -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- Firebase SDK (Compat version for zero-build single-file Real-time Sync) -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+    <style>
+        body {
+            font-family: 'Prompt', 'Sarabun', sans-serif;
+            background-color: #f4f7f9;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* Thermal 80mm Print Styles */
+        @media print {
+            body * { visibility: hidden; }
+            #thermal-print-area, #thermal-print-area * { visibility: visible; }
+            #thermal-print-area {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 80mm;
+                padding: 4mm;
+                background: white;
+                color: black;
+                font-family: 'Sarabun', sans-serif;
+                font-size: 12px;
+                line-height: 1.4;
+            }
+            .page-break { page-break-after: always; }
+        }
+    </style>
+</head>
+<body class="text-gray-800 antialiased selection:bg-teal-600 selection:text-white">
+
+    <!-- Top Navigation Bar (Staff & Demo Mode Switcher - Hidden when Customer scans QR) -->
+    <header id="main-header" class="bg-teal-800 text-white shadow-md sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center text-teal-200 text-lg">
+                    <i class="fa-solid fa-utensils"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-sm sm:text-base leading-tight" id="header-hospital-name">หน่วยโภชนาการ รพ.รามาธิบดีจักรีนฤบดินทร์</h1>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <p class="text-xs text-teal-200" id="header-subtitle">ระบบ Room Service POS หอผู้ป่วยพิเศษรวม 2-3 เตียง</p>
+                        <span id="cloud-sync-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/30 font-medium">
+                            <i class="fa-solid fa-hard-drive mr-1"></i>โหมดออฟไลน์ (เครื่องเดียว)
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Role Switcher Tabs (Visible only to Staff / Demo Mode) -->
+            <div id="staff-nav-tabs" class="flex items-center gap-1.5 bg-teal-950/60 p-1 rounded-xl overflow-x-auto max-w-full">
+                <button onclick="switchRole('customer')" id="tab-customer" class="role-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5 bg-white text-teal-900 shadow-sm whitespace-nowrap">
+                    <i class="fa-solid fa-mobile-screen"></i> <span>1. หน้าจอสั่งอาหาร (ญาติ)</span>
+                </button>
+                <button onclick="requestStaffAccess('kitchen')" id="tab-kitchen" class="role-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5 text-teal-100 hover:bg-white/10 whitespace-nowrap">
+                    <i class="fa-solid fa-kitchen-set"></i> <span>2. หน้าจอครัว & จัดส่ง</span>
+                    <span id="kitchen-badge" class="hidden bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">0</span>
+                </button>
+                <button onclick="requestStaffAccess('admin')" id="tab-admin" class="role-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5 text-teal-100 hover:bg-white/10 whitespace-nowrap">
+                    <i class="fa-solid fa-sliders"></i> <span>3. ตั้งค่า & สร้าง QR</span>
+                </button>
+                <button onclick="simulateRealCustomerScan()" title="จำลองมุมมองเมื่อลูกค้าสแกน QR จริง (ซ่อนเมนูครัว)" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-amber-500/20 text-amber-200 hover:bg-amber-500/30 border border-amber-400/30 transition whitespace-nowrap">
+                    <i class="fa-solid fa-lock"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- =====================================================================
+         VIEW 1: CUSTOMER ORDERING INTERFACE (MOBILE-FIRST DESIGN)
+         ===================================================================== -->
+    <main id="view-customer" class="max-w-3xl mx-auto px-3 sm:px-4 py-4 pb-28">
+        <!-- Bed Location Banner -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-teal-100 mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center text-xl font-bold border border-teal-200">
+                    <i class="fa-solid fa-bed-pulse"></i>
+                </div>
+                <div>
+                    <span class="text-[11px] font-semibold uppercase tracking-wider text-teal-600 bg-teal-50 px-2 py-0.5 rounded-md">ตำแหน่งจัดส่งอาหาร (ภาชนะเมลามีน)</span>
+                    <div class="flex items-center gap-2 mt-1">
+                        <select id="customer-bed-select" onchange="changeCustomerBed(this.value)" class="font-bold text-gray-900 text-base sm:text-lg bg-transparent border-b-2 border-teal-500 focus:outline-none cursor-pointer pr-2">
+                            <!-- Populated dynamically -->
+                        </select>
+                        <button onclick="openSafetyModal()" class="text-xs text-teal-700 underline hover:text-teal-900">
+                            <i class="fa-solid fa-shield-heart"></i> ข้อมูลผู้ทาน
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="text-right text-xs text-gray-500">
+                <div id="service-hours-badge" class="inline-flex items-center gap-1 text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full font-medium">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> เปิดรับออเดอร์
+                </div>
+                <p class="mt-1">สอบถามโทร: <strong class="text-gray-700" id="footer-call-center">6565</strong></p>
+            </div>
+        </div>
+
+        <!-- Safety Status Pill -->
+        <div id="customer-safety-banner" onclick="openSafetyModal()" class="cursor-pointer bg-amber-50 border border-amber-200 rounded-xl p-3 mb-4 flex items-center justify-between gap-2 text-xs sm:text-sm">
+            <div class="flex items-center gap-2.5 text-amber-900">
+                <i class="fa-solid fa-circle-exclamation text-amber-600 text-base"></i>
+                <span id="safety-summary-text">กรุณากดยืนยันสิทธิ์การรับประทานอาหารและระบุข้อมูลแพ้อาหารก่อนสั่งซื้อ</span>
+            </div>
+            <span class="text-amber-700 font-semibold whitespace-nowrap">แก้ไข <i class="fa-solid fa-chevron-right text-[10px]"></i></span>
+        </div>
+
+        <!-- Active Customer Order Tracker (Shows if this bed has active orders) -->
+        <div id="customer-active-orders" class="hidden mb-5 space-y-2.5">
+            <!-- Populated dynamically -->
+        </div>
+
+        <!-- Category Filter Pills -->
+        <div class="flex items-center gap-2 overflow-x-auto pb-2 mb-3 no-scrollbar" id="customer-category-tabs">
+            <!-- Populated dynamically -->
+        </div>
+
+        <!-- Food Menu Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5" id="customer-menu-grid">
+            <!-- Populated dynamically -->
+        </div>
+
+        <!-- Minimal Footer Link for Staff Login when in Locked Customer Mode -->
+        <div class="mt-10 pt-4 border-t border-gray-200 text-center text-xs text-gray-400">
+            <p>บริการอาหารสำหรับญาติและผู้ป่วย หอผู้ป่วยพิเศษรวม 2-3 เตียง</p>
+            <button onclick="requestStaffAccess('kitchen')" class="mt-2 inline-flex items-center gap-1 text-gray-400 hover:text-teal-700 transition">
+                <i class="fa-solid fa-user-shield"></i> สำหรับเจ้าหน้าที่โภชนาการ
+            </button>
+        </div>
+
+        <!-- Floating Cart Bottom Bar -->
+        <div id="floating-cart-bar" class="hidden fixed bottom-4 left-0 right-0 z-30 px-4">
+            <div class="max-w-3xl mx-auto">
+                <button onclick="openCheckoutModal()" class="w-full bg-teal-700 hover:bg-teal-800 text-white rounded-2xl p-3.5 shadow-xl flex items-center justify-between transition transform active:scale-[0.99]">
+                    <div class="flex items-center gap-3">
+                        <span id="cart-count-badge" class="bg-white text-teal-800 font-bold w-8 h-8 rounded-xl flex items-center justify-center text-sm">0</span>
+                        <div class="text-left">
+                            <p class="font-bold text-sm sm:text-base">ดูตะกร้าอาหารและเลือกวิธีชำระเงิน</p>
+                            <p class="text-[11px] text-teal-200">ชำระเงินสด หรือ สแกนจ่ายเมื่อรับอาหาร</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <span id="cart-total-price" class="font-bold text-lg">฿0</span>
+                        <i class="fa-solid fa-arrow-right ml-1.5 text-sm"></i>
+                    </div>
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- =====================================================================
+         VIEW 2: KITCHEN DISPLAY SYSTEM (KDS) & DELIVERY POS
+         ===================================================================== -->
+    <main id="view-kitchen" class="hidden max-w-7xl mx-auto px-3 sm:px-6 py-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <div>
+                <h2 class="text-xl font-bold text-gray-900 flex items-center gap-2">
+                    <i class="fa-solid fa-fire-burner text-teal-700"></i> ระบบรับออเดอร์ห้องครัว & จัดส่ง (KDS / POS)
+                </h2>
+                <p class="text-xs sm:text-sm text-gray-500">จัดการออเดอร์ 2 สายพาน จัดชุดใส่ภาชนะเมลามีน พิมพ์ใบปะหน้า 80mm และรับชำระเงินปลายทาง</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="playNotificationSound()" class="px-3 py-2 bg-white border border-gray-200 hover:bg-gray-50 rounded-xl text-xs font-medium text-gray-700 shadow-sm flex items-center gap-1.5">
+                    <i class="fa-solid fa-volume-high text-teal-600"></i> ทดสอบเสียงเตือน
+                </button>
+                <button onclick="logoutStaffMode()" class="px-3 py-2 bg-gray-200 hover:bg-gray-300 rounded-xl text-xs font-medium text-gray-700">
+                    <i class="fa-solid fa-right-from-bracket"></i> ล็อกหน้าจอ
+                </button>
+            </div>
+        </div>
+
+        <!-- Kitchen Summary Cards -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
+            <div class="bg-white p-3.5 rounded-2xl border border-gray-200 shadow-sm">
+                <p class="text-xs text-gray-500">ออเดอร์เข้าใหม่ (รอรับ)</p>
+                <p class="text-2xl font-bold text-red-600 mt-0.5" id="kds-stat-new">0</p>
+            </div>
+            <div class="bg-white p-3.5 rounded-2xl border border-gray-200 shadow-sm">
+                <p class="text-xs text-gray-500">กำลังปรุง / จัดลงถาดเมลามีน</p>
+                <p class="text-2xl font-bold text-amber-600 mt-0.5" id="kds-stat-prep">0</p>
+            </div>
+            <div class="bg-white p-3.5 rounded-2xl border border-gray-200 shadow-sm">
+                <p class="text-xs text-gray-500">กำลังนำส่งที่หอผู้ป่วย</p>
+                <p class="text-2xl font-bold text-blue-600 mt-0.5" id="kds-stat-deliver">0</p>
+            </div>
+            <div class="bg-white p-3.5 rounded-2xl border border-gray-200 shadow-sm">
+                <p class="text-xs text-gray-500">ยอดขายสำเร็จวันนี้</p>
+                <p class="text-2xl font-bold text-emerald-700 mt-0.5" id="kds-stat-revenue">฿0</p>
+            </div>
+        </div>
+
+        <!-- Filter Tabs for Kitchen -->
+        <div class="flex items-center gap-2 mb-4 overflow-x-auto pb-1">
+            <button onclick="setKitchenFilter('ACTIVE')" id="kfilter-ACTIVE" class="kfilter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-teal-700 text-white shadow-sm">
+                กำลังดำเนินการทั้งหมด
+            </button>
+            <button onclick="setKitchenFilter('NEW')" id="kfilter-NEW" class="kfilter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-gray-600 border">
+                ออเดอร์ใหม่
+            </button>
+            <button onclick="setKitchenFilter('DELIVERING')" id="kfilter-DELIVERING" class="kfilter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-gray-600 border">
+                กำลังจัดส่ง / รอเก็บเงิน
+            </button>
+            <button onclick="setKitchenFilter('COMPLETED')" id="kfilter-COMPLETED" class="kfilter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-gray-600 border">
+                ส่งสำเร็จแล้ว
+            </button>
+        </div>
+
+        <!-- Orders Grid -->
+        <div id="kitchen-orders-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <!-- Populated dynamically -->
+        </div>
+    </main>
+
+    <!-- =====================================================================
+         VIEW 3: ADMIN & CUSTOMIZATION PANEL
+         ===================================================================== -->
+    <main id="view-admin" class="hidden max-w-6xl mx-auto px-3 sm:px-6 py-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <div>
+                <h2 class="text-xl font-bold text-gray-900 flex items-center gap-2">
+                    <i class="fa-solid fa-gears text-teal-700"></i> ตั้งค่าระบบ เมนูอาหาร และสร้าง QR Code เตียง
+                </h2>
+                <p class="text-xs sm:text-sm text-gray-500">ปรับแต่งข้อมูลได้เองโดยไม่ต้องเขียนโค้ด เชื่อมต่อ Firebase Real-time และส่งออก Excel/Google Sheets</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="exportOrdersCSV()" class="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs sm:text-sm font-semibold shadow-sm flex items-center gap-1.5">
+                    <i class="fa-solid fa-file-excel"></i> ส่งออกไฟล์ Excel (CSV)
+                </button>
+                <button onclick="logoutStaffMode()" class="px-3 py-2 bg-gray-200 hover:bg-gray-300 rounded-xl text-xs font-medium text-gray-700">
+                    <i class="fa-solid fa-right-from-bracket"></i> ล็อกหน้าจอ
+                </button>
+            </div>
+        </div>
+
+        <!-- Admin Sub-Tabs -->
+        <div class="flex gap-2 border-b border-gray-200 pb-3 mb-5 overflow-x-auto">
+            <button onclick="switchAdminTab('menu')" id="adm-tab-menu" class="adm-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-teal-700 text-white">
+                <i class="fa-solid fa-bowl-food mr-1"></i> จัดการรายการอาหาร
+            </button>
+            <button onclick="switchAdminTab('beds')" id="adm-tab-beds" class="adm-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-gray-600 border">
+                <i class="fa-solid fa-qrcode mr-1"></i> หอผู้ป่วย & พิมพ์ QR เตียง
+            </button>
+            <button onclick="switchAdminTab('reports')" id="adm-tab-reports" class="adm-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-gray-600 border">
+                <i class="fa-solid fa-chart-pie mr-1"></i> สรุปยอดบัญชี & KPI
+            </button>
+            <button onclick="switchAdminTab('settings')" id="adm-tab-settings" class="adm-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-gray-600 border">
+                <i class="fa-solid fa-cloud mr-1"></i> ตั้งค่าระบบ & เชื่อมต่อ Cloud
+            </button>
+        </div>
+
+        <!-- TAB 1: MENU MANAGEMENT -->
+        <section id="adm-sec-menu" class="adm-section space-y-4">
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-200">
+                <h3 class="font-bold text-gray-800 mb-3 text-sm sm:text-base"><i class="fa-solid fa-plus-circle text-teal-600 mr-1"></i> เพิ่มเมนูอาหารใหม่</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                    <input type="text" id="new-menu-name" placeholder="ชื่อเมนู (เช่น ข้าวต้มปลากะพง)" class="border rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 outline-none">
+                    <select id="new-menu-cat" class="border rounded-xl px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-teal-500 outline-none">
+                        <option value="อาหารจานเดียว">อาหารจานเดียว</option>
+                        <option value="อาหารอ่อน / ข้าวต้ม">อาหารอ่อน / ข้าวต้ม</option>
+                        <option value="ก๋วยเตี๋ยว / เส้น">ก๋วยเตี๋ยว / เส้น</option>
+                        <option value="เครื่องดื่ม / ของหวาน">เครื่องดื่ม / ของหวาน</option>
+                    </select>
+                    <input type="number" id="new-menu-price" placeholder="ราคา (บาท)" class="border rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 outline-none">
+                    <input type="text" id="new-menu-tag" placeholder="ป้ายกำกับ (เช่น อาหารอ่อน, ไม่เผ็ด)" class="border rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 outline-none">
+                    <button onclick="addNewMenuItem()" class="bg-teal-700 hover:bg-teal-800 text-white font-semibold rounded-xl px-4 py-2 text-sm transition">
+                        + เพิ่มเมนู
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead class="bg-gray-50 text-gray-600 text-xs uppercase border-b">
+                            <tr>
+                                <th class="p-3.5">เมนูอาหาร</th>
+                                <th class="p-3.5">หมวดหมู่</th>
+                                <th class="p-3.5">ป้ายโภชนาการ</th>
+                                <th class="p-3.5">ราคา</th>
+                                <th class="p-3.5">สถานะ</th>
+                                <th class="p-3.5 text-right">จัดการ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-menu-table" class="divide-y divide-gray-100">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: WARDS & QR CODE GENERATOR -->
+        <section id="adm-sec-beds" class="adm-section hidden space-y-4">
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-200">
+                <h3 class="font-bold text-gray-800 mb-3 text-sm sm:text-base"><i class="fa-solid fa-bed text-teal-600 mr-1"></i> เพิ่มหอผู้ป่วย / ห้องพิเศษรวม (2-3 เตียง)</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                    <input type="text" id="new-bed-ward" placeholder="ชื่อหอผู้ป่วย (เช่น หอผู้ป่วย 7A)" class="border rounded-xl px-3 py-2 text-sm">
+                    <input type="text" id="new-bed-room" placeholder="เลขห้อง (เช่น ห้อง 701)" class="border rounded-xl px-3 py-2 text-sm">
+                    <input type="text" id="new-bed-num" placeholder="เตียง (เช่น เตียง 1)" class="border rounded-xl px-3 py-2 text-sm">
+                    <button onclick="addNewBed()" class="bg-teal-700 hover:bg-teal-800 text-white font-semibold rounded-xl px-4 py-2 text-sm">
+                        + สร้างจุดสั่งอาหาร (QR)
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" id="admin-beds-grid">
+                <!-- Populated dynamically with live QR Codes -->
+            </div>
+        </section>
+
+        <!-- TAB 3: REPORTS & ACCOUNTING -->
+        <section id="adm-sec-reports" class="adm-section hidden space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm">
+                    <p class="text-xs text-gray-500 font-medium">ยอดรับเงินสดปลายทาง (COD)</p>
+                    <p class="text-2xl font-bold text-emerald-700 mt-1" id="rep-cash-total">฿0</p>
+                    <p class="text-xs text-gray-400 mt-1" id="rep-cash-count">0 รายการ</p>
+                </div>
+                <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm">
+                    <p class="text-xs text-gray-500 font-medium">ยอดสแกนชำระเงิน (QR PromptPay)</p>
+                    <p class="text-2xl font-bold text-blue-700 mt-1" id="rep-qr-total">฿0</p>
+                    <p class="text-xs text-gray-400 mt-1" id="rep-qr-count">0 รายการ</p>
+                </div>
+                <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm">
+                    <p class="text-xs text-gray-500 font-medium">ยอดรวมทั้งหมดที่ปิดบิลแล้ว</p>
+                    <p class="text-2xl font-bold text-teal-800 mt-1" id="rep-grand-total">฿0</p>
+                    <p class="text-xs text-gray-400 mt-1" id="rep-grand-count">0 รายการ</p>
+                </div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm">
+                <h3 class="font-bold text-gray-800 mb-3">ประวัติรายการสั่งซื้อล่าสุด</h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs sm:text-sm border-collapse">
+                        <thead class="bg-gray-50 border-b text-gray-600">
+                            <tr>
+                                <th class="p-3">เลขบิล / เวลา</th>
+                                <th class="p-3">เตียง / ผู้สั่ง</th>
+                                <th class="p-3">รายการอาหาร</th>
+                                <th class="p-3">ชำระเงิน</th>
+                                <th class="p-3">ยอดเงิน</th>
+                                <th class="p-3">สถานะ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rep-orders-table" class="divide-y"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 4: SYSTEM SETTINGS & CLOUD SYNC -->
+        <section id="adm-sec-settings" class="adm-section hidden bg-white p-5 rounded-2xl shadow-sm border border-gray-200 space-y-5">
+            <h3 class="font-bold text-gray-800 text-lg border-b pb-3">ตั้งค่าระบบและการรับชำระเงิน</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                <div>
+                    <label class="block font-semibold text-gray-700 mb-1">ชื่อหน่วยงาน / โรงพยาบาล</label>
+                    <input type="text" id="set-hospital-name" class="w-full border rounded-xl px-3 py-2">
+                </div>
+                <div>
+                    <label class="block font-semibold text-gray-700 mb-1">เบอร์ติดต่อภายใน (Call Center โภชนาการ)</label>
+                    <input type="text" id="set-call-center" class="w-full border rounded-xl px-3 py-2">
+                </div>
+                <div>
+                    <label class="block font-semibold text-gray-700 mb-1">หมายเลข PromptPay รับชำระเงิน (เบอร์โทร / เลขผู้เสียภาษี 13 หลัก)</label>
+                    <input type="text" id="set-promptpay-id" class="w-full border rounded-xl px-3 py-2 font-mono">
+                </div>
+                <div>
+                    <label class="block font-semibold text-gray-700 mb-1">ช่วงเวลาเปิดให้บริการ (แสดงหน้าเว็บ)</label>
+                    <input type="text" id="set-service-hours" class="w-full border rounded-xl px-3 py-2">
+                </div>
+                <div>
+                    <label class="block font-semibold text-gray-700 mb-1">รหัส PIN เข้าใช้งานหน้าครัว & แอดมิน (4 หลัก)</label>
+                    <input type="text" id="set-staff-pin" maxlength="6" class="w-full border rounded-xl px-3 py-2 font-mono">
+                </div>
+                <div class="flex flex-col justify-center gap-2 pt-2">
+                    <label class="flex items-center gap-2 bg-gray-50 px-4 py-2 rounded-xl border cursor-pointer">
+                        <input type="checkbox" id="set-pay-cod" class="w-4 h-4 text-teal-600 rounded">
+                        <span class="text-sm font-medium">เปิดรับเงินสดเมื่อส่งอาหาร (COD)</span>
+                    </label>
+                    <label class="flex items-center gap-2 bg-gray-50 px-4 py-2 rounded-xl border cursor-pointer">
+                        <input type="checkbox" id="set-pay-qr" class="w-4 h-4 text-teal-600 rounded">
+                        <span class="text-sm font-medium">เปิดสแกน QR PromptPay เมื่อรับอาหาร</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Cloud Sync Configuration (Firebase & Google Sheets) -->
+            <div class="pt-4 border-t space-y-3">
+                <div>
+                    <h4 class="font-bold text-teal-900 text-base flex items-center gap-2">
+                        <i class="fa-solid fa-cloud-arrow-up text-teal-600"></i> เชื่อมต่อฐานข้อมูลออนไลน์ (ซิงค์ข้ามเครื่อง & ส่งเข้า Google Sheets)
+                    </h4>
+                    <p class="text-xs text-gray-500">วางลิงก์ Firebase Realtime Database URL เพื่อให้ออเดอร์จากมือถือญาติเด้งเข้าคอมพิวเตอร์ห้องครัวทันทีแบบ Real-time</p>
+                </div>
+                <div class="grid grid-cols-1 gap-3 text-sm bg-teal-50/60 p-4 rounded-2xl border border-teal-100">
+                    <div>
+                        <label class="block font-semibold text-gray-700 mb-1">1. Firebase Realtime Database URL (ซิงค์ออเดอร์ข้ามเครื่องสดๆ)</label>
+                        <input type="url" id="set-firebase-url" placeholder="เช่น https://rama-room-service-default-rtdb.asia-southeast1.firebasedatabase.app" class="w-full border bg-white rounded-xl px-3 py-2 font-mono text-xs focus:ring-2 focus:ring-teal-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-gray-700 mb-1">2. Google Apps Script Webhook URL (ส่งยอดเข้า Google Sheets อัตโนมัติเมื่อปิดบิล)</label>
+                        <input type="url" id="set-gsheet-webhook" placeholder="เช่น https://script.google.com/macros/s/AKfycbx.../exec" class="w-full border bg-white rounded-xl px-3 py-2 font-mono text-xs focus:ring-2 focus:ring-teal-500 outline-none">
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-2 flex flex-wrap gap-3">
+                <button onclick="saveSettings()" class="px-5 py-2.5 bg-teal-700 hover:bg-teal-800 text-white rounded-xl text-sm font-bold shadow transition">
+                    <i class="fa-solid fa-save mr-1"></i> บันทึกการตั้งค่า & เชื่อมต่อระบบ
+                </button>
+                <button onclick="pushLocalToCloud()" class="px-4 py-2.5 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-xl text-xs font-bold transition">
+                    <i class="fa-solid fa-upload mr-1"></i> อัปโหลดเมนู/เตียงชุดนี้ขึ้น Cloud
+                </button>
+                <button onclick="resetDemoData()" class="px-4 py-2.5 bg-red-50 hover:bg-red-100 text-red-600 rounded-xl text-xs font-medium transition">
+                    รีเซ็ตข้อมูลตัวอย่างเริ่มต้น
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <!-- =====================================================================
+         MODALS (SAFETY SCREENING, CHECKOUT, STAFF PIN, DELIVERY QR, TOAST)
+         ===================================================================== -->
+
+    <!-- 1. Clinical Safety Pre-Order Modal -->
+    <div id="modal-safety" class="hidden fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center gap-3 text-teal-800">
+                <div class="w-11 h-11 rounded-2xl bg-teal-100 flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-shield-heart"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-lg leading-tight">คัดกรองความปลอดภัยก่อนสั่งอาหาร</h3>
+                    <p class="text-xs text-gray-500">เพื่อความปลอดภัยตามมาตรฐานโภชนบำบัดโรงพยาบาล</p>
+                </div>
+            </div>
+
+            <div class="space-y-3 text-sm">
+                <label class="block font-semibold text-gray-700">ผู้รับประทานอาหารชุดนี้คือใคร? <span class="text-red-500">*</span></label>
+                <div class="grid grid-cols-1 gap-2">
+                    <label class="flex items-center gap-2.5 p-3 border rounded-xl cursor-pointer hover:bg-teal-50/50">
+                        <input type="radio" name="eater-type" value="ญาติผู้ป่วย / ผู้เฝ้าไข้" checked class="w-4 h-4 text-teal-600">
+                        <span class="font-medium">ญาติผู้ป่วย / ผู้เฝ้าไข้</span>
+                    </label>
+                    <label class="flex items-center gap-2.5 p-3 border rounded-xl cursor-pointer hover:bg-teal-50/50">
+                        <input type="radio" name="eater-type" value="ผู้ป่วย (ได้รับอนุญาตจากแพทย์/พยาบาลแล้ว)" class="w-4 h-4 text-teal-600">
+                        <span class="font-medium">ผู้ป่วย <span class="text-xs text-teal-700 block font-normal">(ยืนยันว่าไม่ได้งดน้ำ/งดอาหาร และแพทย์อนุญาตให้ทานอาหารทั่วไปได้)</span></span>
+                    </label>
+                </div>
+
+                <div>
+                    <label class="block font-semibold text-gray-700 mb-1">ข้อมูลการแพ้อาหาร / ข้อจำกัด (ถ้ามี)</label>
+                    <input type="text" id="safety-allergy-input" placeholder="เช่น แพ้อาหารทะเล, ไม่ทานเผ็ด, เบาหวาน (ไม่มีเว้นว่าง)" class="w-full border rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-teal-500 outline-none">
+                </div>
+            </div>
+
+            <button onclick="confirmSafetyScreening()" class="w-full py-3 bg-teal-700 hover:bg-teal-800 text-white font-bold rounded-2xl shadow-lg transition">
+                รับทราบและเริ่มเลือกเมนูอาหาร
+            </button>
+        </div>
+    </div>
+
+    <!-- 2. Checkout & Payment Selection Modal -->
+    <div id="modal-checkout" class="hidden fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-lg w-full max-h-[90vh] flex flex-col shadow-2xl">
+            <div class="p-4 border-b flex items-center justify-between">
+                <h3 class="font-bold text-lg text-gray-900"><i class="fa-solid fa-basket-shopping text-teal-600 mr-1.5"></i> สรุปรายการและชำระเงิน</h3>
+                <button onclick="closeCheckoutModal()" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-600">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-4 overflow-y-auto space-y-4 flex-1">
+                <!-- Cart Items List -->
+                <div id="checkout-items-list" class="space-y-2.5"></div>
+
+                <!-- Customer Contact Info -->
+                <div class="bg-gray-50 p-3.5 rounded-2xl border space-y-2.5 text-sm">
+                    <p class="font-bold text-gray-800 text-xs uppercase tracking-wider">ข้อมูลผู้รับอาหาร (เพื่อความสะดวกในการจัดส่ง)</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <input type="text" id="chk-customer-name" placeholder="ชื่อผู้สั่ง / ผู้รับอาหาร *" class="border bg-white rounded-xl px-3 py-2 text-sm">
+                        <input type="tel" id="chk-customer-phone" placeholder="เบอร์มือถือติดต่อกลับ *" class="border bg-white rounded-xl px-3 py-2 text-sm">
+                    </div>
+                    <input type="text" id="chk-order-note" placeholder="หมายเหตุเพิ่มเติม (เช่น ไม่ใส่ผักชี, ขอช้อนส้อมเพิ่ม)" class="w-full border bg-white rounded-xl px-3 py-2 text-sm">
+                </div>
+
+                <!-- Payment Method Selection -->
+                <div class="space-y-2 text-sm">
+                    <p class="font-bold text-gray-800">เลือกวิธีชำระเงินเมื่อรับอาหาร <span class="text-red-500">*</span></p>
+                    <div id="payment-options-container" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <!-- Populated based on settings -->
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-4 border-t bg-gray-50 rounded-b-3xl">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-gray-600 font-medium">ยอดชำระสุทธิ</span>
+                    <span id="checkout-grand-total" class="text-2xl font-bold text-teal-800">฿0</span>
+                </div>
+                <button onclick="submitCustomerOrder()" class="w-full py-3.5 bg-teal-700 hover:bg-teal-800 text-white font-bold rounded-2xl shadow-lg text-base transition">
+                    <i class="fa-solid fa-paper-plane mr-1.5"></i> ยืนยันสั่งอาหารทันที
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Staff PIN Lock Modal -->
+    <div id="modal-staff-pin" class="hidden fixed inset-0 bg-black/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-xs w-full p-6 text-center shadow-2xl space-y-4">
+            <div class="w-12 h-12 rounded-2xl bg-teal-100 text-teal-700 flex items-center justify-center text-xl mx-auto">
+                <i class="fa-solid fa-lock"></i>
+            </div>
+            <div>
+                <h3 class="font-bold text-lg text-gray-900">สำหรับเจ้าหน้าที่โภชนาการ</h3>
+                <p class="text-xs text-gray-500 mt-0.5">กรุณากรอกรหัส PIN 4 หลัก (ค่าเริ่มต้น: 1234)</p>
+            </div>
+            <input type="password" id="staff-pin-input" maxlength="6" placeholder="••••" class="w-full text-center text-2xl tracking-[0.5em] font-bold border-2 border-gray-200 focus:border-teal-600 rounded-2xl py-2.5 outline-none">
+            <div class="grid grid-cols-2 gap-2 pt-1">
+                <button onclick="closeStaffPinModal()" class="py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-xl text-sm">ยกเลิก</button>
+                <button onclick="verifyStaffPin()" class="py-2.5 bg-teal-700 hover:bg-teal-800 text-white font-semibold rounded-xl text-sm">เข้าสู่ระบบ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. Delivery PromptPay QR Modal (For Staff Collecting Payment at Bedside) -->
+    <div id="modal-delivery-qr" class="hidden fixed inset-0 bg-black/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl space-y-4">
+            <div class="bg-blue-900 text-white py-2 px-4 rounded-xl font-bold text-sm">
+                <i class="fa-solid fa-qrcode mr-1"></i> สแกนจ่ายค่าอาหาร (PromptPay)
+            </div>
+            <div>
+                <p class="text-xs text-gray-500" id="dqr-bed-label">หอผู้ป่วย - เตียง</p>
+                <p class="text-3xl font-extrabold text-teal-800 mt-1" id="dqr-amount">฿0.00</p>
+                <p class="text-[11px] text-gray-400 mt-0.5">บิล #<span id="dqr-order-id"></span></p>
+            </div>
+            <div class="flex justify-center p-3 bg-white border-2 border-blue-100 rounded-2xl">
+                <div id="delivery-promptpay-qr"></div>
+            </div>
+            <p class="text-xs text-gray-500">ให้ญาติสแกน QR Code ด้านบนผ่านแอปธนาคาร<br>เมื่อตรวจสอบสลิปเรียบร้อยแล้ว กดปุ่มยืนยันด้านล่าง</p>
+            <div class="grid grid-cols-2 gap-2 pt-1">
+                <button onclick="closeDeliveryQRModal()" class="py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-xl text-sm">ปิดหน้าต่าง</button>
+                <button id="dqr-confirm-paid-btn" class="py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm shadow">
+                    <i class="fa-solid fa-check-circle mr-1"></i> รับเงินแล้ว/ปิดงาน
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Banner -->
+    <div id="toast-box" class="hidden fixed top-16 right-4 z-50 max-w-sm bg-gray-900 text-white px-4 py-3 rounded-2xl shadow-xl text-xs sm:text-sm flex items-center gap-2.5 transition-all">
+        <i class="fa-solid fa-circle-check text-emerald-400 text-base"></i>
+        <span id="toast-message">แจ้งเตือนระบบ</span>
+    </div>
+
+    <!-- Hidden Thermal 80mm Receipt Print Area -->
+    <div id="thermal-print-area" class="hidden"></div>
+
+    <!-- =====================================================================
+         JAVASCRIPT APPLICATION LOGIC
+         ===================================================================== -->
+    <script>
+        // --- 1. INITIAL MOCK DATA (Tailored to Hospital Meeting Minutes) ---
+        const DEFAULT_SETTINGS = {
+            hospitalName: 'หน่วยโภชนาการ รพ.รามาธิบดีจักรีนฤบดินทร์',
+            callCenter: '6565',
+            promptpayId: '0994000158378',
+            serviceHours: '07:00 - 19:00 น. ทุกวัน',
+            staffPin: '1234',
+            enableCOD: true,
+            enableQR: true,
+            firebaseDbUrl: '',
+            gsheetWebhookUrl: ''
+        };
+
+        const DEFAULT_BEDS = [
+            { id: '7A-701-1', ward: 'หอผู้ป่วยพิเศษรวม 7A', room: 'ห้อง 701', bed: 'เตียง 1' },
+            { id: '7A-701-2', ward: 'หอผู้ป่วยพิเศษรวม 7A', room: 'ห้อง 701', bed: 'เตียง 2' },
+            { id: '7A-701-3', ward: 'หอผู้ป่วยพิเศษรวม 7A', room: 'ห้อง 701', bed: 'เตียง 3' },
+            { id: '7A-702-1', ward: 'หอผู้ป่วยพิเศษรวม 7A', room: 'ห้อง 702', bed: 'เตียง 1' },
+            { id: '7A-702-2', ward: 'หอผู้ป่วยพิเศษรวม 7A', room: 'ห้อง 702', bed: 'เตียง 2' },
+            { id: '8B-805-1', ward: 'หอผู้ป่วยพิเศษรวม 8B', room: 'ห้อง 805', bed: 'เตียง 1' }
+        ];
+
+        const DEFAULT_MENU = [
+            {
+                id: 'M01',
+                name: 'ข้าวต้มปลากะพงทรงเครื่อง',
+                category: 'อาหารอ่อน / ข้าวต้ม',
+                price: 85,
+                tag: 'อาหารอ่อน • ย่อยง่าย',
+                desc: 'ข้าวต้มเคี่ยวน้ำซุปกระดูกหมูจนนุ่ม เนื้อปลากะพงสดลวกไร้ก้าง',
+                image: 'https://images.unsplash.com/photo-1511910849309-0dffb8785146?auto=format&fit=crop&w=400&q=80',
+                available: true
+            },
+            {
+                id: 'M02',
+                name: 'ก๋วยเตี๋ยวเส้นหมี่น้ำใสหมูสับ',
+                category: 'ก๋วยเตี๋ยว / เส้น',
+                price: 70,
+                tag: 'ไม่เผ็ด • ตัดเส้นสั้น',
+                desc: 'เส้นหมี่ลวกนุ่มตัดสั้นทานง่าย น้ำซุปกลมกล่อมไม่ใส่ผงชูรส',
+                image: 'https://images.unsplash.com/photo-1555126634-323283e090fa?auto=format&fit=crop&w=400&q=80',
+                available: true
+            },
+            {
+                id: 'M03',
+                name: 'ข้าวผัดไก่ใส่ไข่ (ไม่ใส่พริกไทย)',
+                category: 'อาหารจานเดียว',
+                price: 75,
+                tag: 'ปรุงสุกใหม่ • โซเดียมต่ำ',
+                desc: 'ข้าวหอมมะลิผัดเนื้ออกไก่นุ่มและไข่ไก่ เสิร์ฟพร้อมแตงกวาและมะนาว',
+                image: 'https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=400&q=80',
+                available: true
+            },
+            {
+                id: 'M04',
+                name: 'ข้าวราดกะเพราหมูสับ + ไข่ดาวสุก',
+                category: 'อาหารจานเดียว',
+                price: 80,
+                tag: 'เมนูยอดนิยมญาติผู้ป่วย',
+                desc: 'หมูสับอนามัยผัดใบกะเพราหอมกรุ่น (เลือกความเผ็ดได้ในหมายเหตุ)',
+                image: 'https://images.unsplash.com/photo-1562565652-a0d8f0c59eb4?auto=format&fit=crop&w=400&q=80',
+                available: true
+            },
+            {
+                id: 'M05',
+                name: 'ชุดข้าวสวย + ต้มจืดเต้าหู้หมูสับสาหร่าย',
+                category: 'อาหารจานเดียว',
+                price: 85,
+                tag: 'คล่องคอ • ไม่เผ็ด',
+                desc: 'ต้มจืดเต้าหู้ไข่หมูสับสาหร่ายทะเล เสิร์ฟพร้อมข้าวหอมมะลิร้อนๆ',
+                image: 'https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=400&q=80',
+                available: true
+            },
+            {
+                id: 'M06',
+                name: 'น้ำเก๊กฮวยสมุนไพร (หวานน้อย)',
+                category: 'เครื่องดื่ม / ของหวาน',
+                price: 30,
+                tag: 'หวานน้อย • สดชื่น',
+                desc: 'น้ำเก๊กฮวยต้มสดบรรจุขวดพร้อมดื่ม ควบคุมความหวานตามมาตรฐานโภชนาการ',
+                image: 'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=400&q=80',
+                available: true
+            }
+        ];
+
+        // --- 2. APPLICATION STATE ---
+        function safeLoadJSON(key, fallback) {
+            try {
+                const raw = localStorage.getItem(key);
+                return raw ? JSON.parse(raw) : fallback;
+            } catch (e) {
+                return fallback;
+            }
+        }
+
+        let state = {
+            settings: { ...DEFAULT_SETTINGS, ...safeLoadJSON('rama_pos_settings', {}) },
+            beds: safeLoadJSON('rama_pos_beds', DEFAULT_BEDS),
+            menu: safeLoadJSON('rama_pos_menu', DEFAULT_MENU),
+            orders: safeLoadJSON('rama_pos_orders', []),
+            cart: [],
+            currentBedId: '7A-701-1',
+            selectedCategory: 'ทั้งหมด',
+            kitchenFilter: 'ACTIVE',
+            safetyConfirmed: false,
+            eaterType: 'ญาติผู้ป่วย / ผู้เฝ้าไข้',
+            allergyNote: '',
+            isCustomerLockedMode: false,
+            isStaffAuthenticated: false,
+            pendingStaffRole: 'kitchen',
+            isCloudConnected: false
+        };
+
+        let firebaseDb = null;
+
+        function saveState(syncToCloud = true) {
+            localStorage.setItem('rama_pos_settings', JSON.stringify(state.settings));
+            localStorage.setItem('rama_pos_beds', JSON.stringify(state.beds));
+            localStorage.setItem('rama_pos_menu', JSON.stringify(state.menu));
+            localStorage.setItem('rama_pos_orders', JSON.stringify(state.orders));
+            updateKitchenBadge();
+
+            if (syncToCloud && firebaseDb && state.isCloudConnected) {
+                firebaseDb.ref('rama_pos_data').set({
+                    settings: state.settings,
+                    beds: state.beds,
+                    menu: state.menu,
+                    orders: state.orders,
+                    updatedAt: Date.now()
+                }).catch(err => console.error('Firebase sync error:', err));
+            }
+        }
+
+        function initFirebaseSync() {
+            let rawUrl = (state.settings.firebaseDbUrl || '').trim();
+            const badge = document.getElementById('cloud-sync-badge');
+
+            // Auto-sanitize URL to ensure it points only to the root domain (fixes Firebase child path error)
+            let dbUrl = '';
+            if (rawUrl) {
+                try {
+                    const parsed = new URL(rawUrl);
+                    dbUrl = parsed.origin;
+                    if (dbUrl !== rawUrl) {
+                        state.settings.firebaseDbUrl = dbUrl;
+                        localStorage.setItem('rama_pos_settings', JSON.stringify(state.settings));
+                        const inputEl = document.getElementById('set-firebase-url');
+                        if (inputEl) inputEl.value = dbUrl;
+                    }
+                } catch (err) {
+                    dbUrl = rawUrl;
+                }
+            }
+
+            if (!dbUrl || typeof firebase === 'undefined') {
+                state.isCloudConnected = false;
+                if (badge) {
+                    badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/30 font-medium';
+                    badge.innerHTML = '<i class="fa-solid fa-hard-drive mr-1"></i>โหมดออฟไลน์ (เครื่องเดียว)';
+                }
+                return;
+            }
+
+            try {
+                if (!firebase.apps.length) {
+                    firebase.initializeApp({ databaseURL: dbUrl });
+                } else if (firebase.app().options.databaseURL !== dbUrl) {
+                    firebase.app().delete().then(() => {
+                        firebase.initializeApp({ databaseURL: dbUrl });
+                        attachFirebaseListener();
+                    });
+                    return;
+                }
+                attachFirebaseListener();
+            } catch (e) {
+                console.error('Firebase Init Error:', e);
+                showToast('URL ของ Firebase ไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง');
+            }
+        }
+
+        function attachFirebaseListener() {
+            const badge = document.getElementById('cloud-sync-badge');
+            firebaseDb = firebase.database();
+
+            firebaseDb.ref('rama_pos_data').on('value', (snapshot) => {
+                state.isCloudConnected = true;
+                if (badge) {
+                    badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 font-medium';
+                    badge.innerHTML = '<i class="fa-solid fa-cloud mr-1"></i>ออนไลน์ (ซิงค์ทุกเครื่องสดๆ)';
+                }
+
+                const data = snapshot.val();
+                if (!data) {
+                    saveState(true);
+                    return;
+                }
+
+                const incomingOrders = data.orders || [];
+                const activeNewCount = incomingOrders.filter(o => o.status === 'NEW').length;
+                const currentNewCount = state.orders.filter(o => o.status === 'NEW').length;
+                if (activeNewCount > currentNewCount && state.isStaffAuthenticated) {
+                    playNotificationSound();
+                    showToast('มีออเดอร์ใหม่ส่งมาจากหอผู้ป่วย!');
+                }
+
+                if (data.settings) {
+                    const localUrl = state.settings.firebaseDbUrl;
+                    state.settings = { ...DEFAULT_SETTINGS, ...data.settings };
+                    if (!state.settings.firebaseDbUrl) state.settings.firebaseDbUrl = localUrl;
+                }
+                if (data.beds) state.beds = data.beds;
+                if (data.menu) state.menu = data.menu;
+                state.orders = incomingOrders;
+
+                saveState(false);
+                applySettingsToUI();
+                renderCustomerView();
+                renderKitchenView();
+                renderAdminView();
+            }, (error) => {
+                state.isCloudConnected = false;
+                if (badge) {
+                    badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-red-500/20 text-red-200 border border-red-400/40 font-medium';
+                    badge.innerHTML = '<i class="fa-solid fa-triangle-exclamation mr-1"></i>เชื่อมต่อ Cloud ไม่สำเร็จ';
+                }
+                console.error('Firebase read error:', error);
+            });
+        }
+
+        function pushLocalToCloud() {
+            if (!firebaseDb || !state.isCloudConnected) {
+                showToast('กรุณาใส่ Firebase Realtime Database URL และกดบันทึกก่อน');
+                return;
+            }
+            saveState(true);
+            showToast('อัปโหลดข้อมูลเมนูและเตียงขึ้น Cloud เรียบร้อย ทุกเครื่องจะเห็นข้อมูลตรงกันทันที');
+        }
+
+        function sendOrderToGoogleSheet(order) {
+            const webhookUrl = (state.settings.gsheetWebhookUrl || '').trim();
+            if (!webhookUrl) return;
+
+            const payload = {
+                orderId: order.id,
+                date: new Date().toLocaleDateString('th-TH'),
+                time: order.time,
+                bedLabel: order.bedLabel,
+                customerName: order.customerName,
+                customerPhone: order.customerPhone,
+                eaterType: order.eaterType,
+                allergy: order.allergy || '-',
+                items: order.items.map(i => `${i.name} x${i.qty}`).join(', '),
+                paymentMethod: order.paymentMethod === 'COD' ? 'เงินสด (COD)' : 'สแกน QR',
+                total: order.total,
+                status: 'ชำระเงินแล้ว'
+            };
+
+            fetch(webhookUrl, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            }).then(() => {
+                showToast(`ส่งข้อมูลบิล #${order.id} เข้า Google Sheets อัตโนมัติแล้ว`);
+            }).catch(err => console.error('Google Sheet Webhook Error:', err));
+        }
+
+        // --- 3. INITIALIZATION ---
+        window.onload = function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const dbParam = urlParams.get('db');
+            if (dbParam) {
+                state.settings.firebaseDbUrl = dbParam;
+                localStorage.setItem('rama_pos_settings', JSON.stringify(state.settings));
+            }
+
+            const bedParam = urlParams.get('bed');
+            const roleParam = urlParams.get('role');
+
+            if (bedParam) {
+                const foundBed = state.beds.find(b => b.id === bedParam);
+                if (foundBed) state.currentBedId = foundBed.id;
+                enableCustomerLockedMode();
+            } else if (roleParam === 'staff') {
+                requestStaffAccess('kitchen');
+            }
+
+            applySettingsToUI();
+            initFirebaseSync();
+            renderCustomerView();
+            renderKitchenView();
+            renderAdminView();
+            updateKitchenBadge();
+        };
+
+        function applySettingsToUI() {
+            document.getElementById('header-hospital-name').innerText = state.settings.hospitalName;
+            document.getElementById('footer-call-center').innerText = state.settings.callCenter;
+            document.getElementById('set-hospital-name').value = state.settings.hospitalName;
+            document.getElementById('set-call-center').value = state.settings.callCenter;
+            document.getElementById('set-promptpay-id').value = state.settings.promptpayId;
+            document.getElementById('set-service-hours').value = state.settings.serviceHours;
+            document.getElementById('set-staff-pin').value = state.settings.staffPin || '1234';
+            document.getElementById('set-pay-cod').checked = state.settings.enableCOD;
+            document.getElementById('set-pay-qr').checked = state.settings.enableQR;
+            document.getElementById('set-firebase-url').value = state.settings.firebaseDbUrl || '';
+            document.getElementById('set-gsheet-webhook').value = state.settings.gsheetWebhookUrl || '';
+        }
+
+        // --- 4. ROLE & ACCESS CONTROL ---
+        function enableCustomerLockedMode() {
+            state.isCustomerLockedMode = true;
+            document.getElementById('staff-nav-tabs').classList.add('hidden');
+            switchRole('customer');
+        }
+
+        function simulateRealCustomerScan() {
+            enableCustomerLockedMode();
+            openSafetyModal();
+            showToast('จำลองการสแกน QR ของผู้ป่วย: ซ่อนแถบเมนูครัวแล้ว');
+        }
+
+        function switchRole(role) {
+            document.getElementById('view-customer').classList.add('hidden');
+            document.getElementById('view-kitchen').classList.add('hidden');
+            document.getElementById('view-admin').classList.add('hidden');
+
+            document.querySelectorAll('.role-tab').forEach(btn => {
+                btn.classList.remove('bg-white', 'text-teal-900', 'shadow-sm');
+                btn.classList.add('text-teal-100');
+            });
+
+            document.getElementById(`view-${role}`).classList.remove('hidden');
+            const activeTab = document.getElementById(`tab-${role}`);
+            if (activeTab) {
+                activeTab.classList.add('bg-white', 'text-teal-900', 'shadow-sm');
+                activeTab.classList.remove('text-teal-100');
+            }
+
+            if (role === 'customer') renderCustomerView();
+            if (role === 'kitchen') renderKitchenView();
+            if (role === 'admin') renderAdminView();
+        }
+
+        function requestStaffAccess(targetRole) {
+            if (state.isStaffAuthenticated) {
+                document.getElementById('staff-nav-tabs').classList.remove('hidden');
+                switchRole(targetRole);
+                return;
+            }
+            state.pendingStaffRole = targetRole;
+            document.getElementById('staff-pin-input').value = '';
+            document.getElementById('modal-staff-pin').classList.remove('hidden');
+            setTimeout(() => document.getElementById('staff-pin-input').focus(), 100);
+        }
+
+        function closeStaffPinModal() {
+            document.getElementById('modal-staff-pin').classList.add('hidden');
+        }
+
+        function verifyStaffPin() {
+            const entered = document.getElementById('staff-pin-input').value.trim();
+            const correctPin = state.settings.staffPin || '1234';
+            if (entered === correctPin) {
+                state.isStaffAuthenticated = true;
+                state.isCustomerLockedMode = false;
+                document.getElementById('staff-nav-tabs').classList.remove('hidden');
+                closeStaffPinModal();
+                switchRole(state.pendingStaffRole);
+                showToast('เข้าสู่ระบบเจ้าหน้าที่เรียบร้อย');
+            } else {
+                showToast('รหัส PIN ไม่ถูกต้อง (ค่าเริ่มต้นคือ 1234)');
+            }
+        }
+
+        function logoutStaffMode() {
+            state.isStaffAuthenticated = false;
+            switchRole('customer');
+            showToast('ล็อกหน้าจอเจ้าหน้าที่แล้ว');
+        }
+
+        // --- 5. CUSTOMER VIEW LOGIC ---
+        function renderCustomerView() {
+            const bedSelect = document.getElementById('customer-bed-select');
+            bedSelect.innerHTML = state.beds.map(b =>
+                `<option value="${b.id}" ${b.id === state.currentBedId ? 'selected' : ''}>${b.ward} • ${b.room} (${b.bed})</option>`
+            ).join('');
+
+            const categories = ['ทั้งหมด', ...new Set(state.menu.map(m => m.category))];
+            document.getElementById('customer-category-tabs').innerHTML = categories.map(cat => `
+                <button onclick="selectCategory('${cat}')" class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap transition ${state.selectedCategory === cat ? 'bg-teal-700 text-white shadow-xs' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'}">
+                    ${cat}
+                </button>
+            `).join('');
+
+            const filteredMenu = state.selectedCategory === 'ทั้งหมด'
+                ? state.menu
+                : state.menu.filter(m => m.category === state.selectedCategory);
+
+            document.getElementById('customer-menu-grid').innerHTML = filteredMenu.map(item => {
+                const inCart = state.cart.find(c => c.id === item.id);
+                const qty = inCart ? inCart.qty : 0;
+                return `
+                    <div class="bg-white rounded-2xl p-3.5 shadow-xs border border-gray-100 flex gap-3.5 items-center ${!item.available ? 'opacity-60' : ''}">
+                        <img src="${item.image}" onerror="this.src='https://placehold.co/200x200/e2e8f0/475569?text=Food'" alt="${item.name}" class="w-24 h-24 rounded-xl object-cover bg-gray-100 shrink-0">
+                        <div class="flex-1 min-w-0">
+                            <span class="inline-block text-[10px] font-semibold text-teal-700 bg-teal-50 px-2 py-0.5 rounded-md mb-1">${item.tag || item.category}</span>
+                            <h4 class="font-bold text-gray-900 text-sm sm:text-base leading-snug truncate">${item.name}</h4>
+                            <p class="text-xs text-gray-500 line-clamp-2 mt-0.5">${item.desc || ''}</p>
+                            <div class="flex items-center justify-between mt-2.5">
+                                <span class="font-bold text-teal-800 text-base">฿${item.price}</span>
+                                ${!item.available ? `<span class="text-xs font-semibold text-red-500 bg-red-50 px-2.5 py-1 rounded-lg">หมดชั่วคราว</span>` : `
+                                    <div class="flex items-center gap-2">
+                                        ${qty > 0 ? `
+                                            <button onclick="updateCart('${item.id}', -1)" class="w-7 h-7 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold flex items-center justify-center">-</button>
+                                            <span class="font-bold text-sm w-4 text-center">${qty}</span>
+                                        ` : ''}
+                                        <button onclick="updateCart('${item.id}', 1)" class="px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-xs">
+                                            ${qty > 0 ? '+' : '+ สั่ง'}
+                                        </button>
+                                    </div>
+                                `}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            renderCustomerActiveOrders();
+            updateCartBar();
+        }
+
+        function changeCustomerBed(bedId) {
+            state.currentBedId = bedId;
+            renderCustomerActiveOrders();
+        }
+
+        function selectCategory(cat) {
+            state.selectedCategory = cat;
+            renderCustomerView();
+        }
+
+        function updateCart(menuId, delta) {
+            if (!state.safetyConfirmed) {
+                openSafetyModal();
+                return;
+            }
+            const item = state.menu.find(m => m.id === menuId);
+            if (!item) return;
+
+            const existing = state.cart.find(c => c.id === menuId);
+            if (existing) {
+                existing.qty += delta;
+                if (existing.qty <= 0) {
+                    state.cart = state.cart.filter(c => c.id !== menuId);
+                }
+            } else if (delta > 0) {
+                state.cart.push({ id: item.id, name: item.name, price: item.price, qty: 1 });
+            }
+            renderCustomerView();
+        }
+
+        function updateCartBar() {
+            const bar = document.getElementById('floating-cart-bar');
+            const totalQty = state.cart.reduce((sum, i) => sum + i.qty, 0);
+            const totalPrice = state.cart.reduce((sum, i) => sum + (i.price * i.qty), 0);
+
+            if (totalQty > 0) {
+                bar.classList.remove('hidden');
+                document.getElementById('cart-count-badge').innerText = totalQty;
+                document.getElementById('cart-total-price').innerText = `฿${totalPrice}`;
+            } else {
+                bar.classList.add('hidden');
+            }
+        }
+
+        function openSafetyModal() {
+            document.getElementById('modal-safety').classList.remove('hidden');
+        }
+
+        function confirmSafetyScreening() {
+            const selectedRadio = document.querySelector('input[name="eater-type"]:checked');
+            state.eaterType = selectedRadio ? selectedRadio.value : 'ญาติผู้ป่วย / ผู้เฝ้าไข้';
+            state.allergyNote = document.getElementById('safety-allergy-input').value.trim();
+            state.safetyConfirmed = true;
+
+            const banner = document.getElementById('customer-safety-banner');
+            banner.className = 'cursor-pointer bg-emerald-50 border border-emerald-200 rounded-xl p-3 mb-4 flex items-center justify-between gap-2 text-xs sm:text-sm';
+            document.getElementById('safety-summary-text').innerHTML = `<strong>ผู้ทาน:</strong> ${state.eaterType} ${state.allergyNote ? `• <strong>แพ้/หมายเหตุ:</strong> ${state.allergyNote}` : ''}`;
+
+            document.getElementById('modal-safety').classList.add('hidden');
+            showToast('บันทึกข้อมูลคัดกรองเรียบร้อย สามารถเลือกสั่งอาหารได้เลย');
+        }
+
+        function openCheckoutModal() {
+            const total = state.cart.reduce((sum, i) => sum + (i.price * i.qty), 0);
+            document.getElementById('checkout-grand-total').innerText = `฿${total}`;
+
+            document.getElementById('checkout-items-list').innerHTML = state.cart.map(item => `
+                <div class="flex items-center justify-between bg-gray-50 p-2.5 rounded-xl border">
+                    <div>
+                        <p class="font-bold text-sm text-gray-800">${item.name}</p>
+                        <p class="text-xs text-gray-500">฿${item.price} x ${item.qty}</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="updateCart('${item.id}', -1); openCheckoutModal();" class="w-7 h-7 rounded-lg bg-white border font-bold">-</button>
+                        <span class="font-bold text-sm">${item.qty}</span>
+                        <button onclick="updateCart('${item.id}', 1); openCheckoutModal();" class="w-7 h-7 rounded-lg bg-white border font-bold">+</button>
+                    </div>
+                </div>
+            `).join('');
+
+            let payHTML = '';
+            if (state.settings.enableCOD) {
+                payHTML += `
+                    <label class="flex items-center gap-2.5 p-3 border-2 border-teal-600 bg-teal-50/40 rounded-xl cursor-pointer">
+                        <input type="radio" name="pay-method" value="COD" checked class="w-4 h-4 text-teal-600">
+                        <div>
+                            <p class="font-bold text-gray-900"><i class="fa-solid fa-money-bill-wave text-emerald-600 mr-1"></i> เงินสดเมื่อส่งอาหาร</p>
+                            <p class="text-[11px] text-gray-500">ชำระกับพนักงานโภชนาการที่เตียง</p>
+                        </div>
+                    </label>
+                `;
+            }
+            if (state.settings.enableQR) {
+                payHTML += `
+                    <label class="flex items-center gap-2.5 p-3 border rounded-xl cursor-pointer hover:bg-gray-50">
+                        <input type="radio" name="pay-method" value="QR_DELIVERY" ${!state.settings.enableCOD ? 'checked' : ''} class="w-4 h-4 text-teal-600">
+                        <div>
+                            <p class="font-bold text-gray-900"><i class="fa-solid fa-qrcode text-blue-600 mr-1"></i> สแกน QR เมื่อส่งอาหาร</p>
+                            <p class="text-[11px] text-gray-500">สแกน PromptPay ตอนรับถาดอาหาร</p>
+                        </div>
+                    </label>
+                `;
+            }
+            document.getElementById('payment-options-container').innerHTML = payHTML;
+            document.getElementById('modal-checkout').classList.remove('hidden');
+        }
+
+        function closeCheckoutModal() {
+            document.getElementById('modal-checkout').classList.add('hidden');
+        }
+
+        function submitCustomerOrder() {
+            const name = document.getElementById('chk-customer-name').value.trim();
+            const phone = document.getElementById('chk-customer-phone').value.trim();
+            const note = document.getElementById('chk-order-note').value.trim();
+            const payRadio = document.querySelector('input[name="pay-method"]:checked');
+
+            if (!name || !phone) {
+                showToast('กรุณากรอกชื่อผู้สั่งและเบอร์มือถือติดต่อกลับครับ');
+                return;
+            }
+            if (state.cart.length === 0) return;
+
+            const bedObj = state.beds.find(b => b.id === state.currentBedId) || state.beds[0];
+            const total = state.cart.reduce((sum, i) => sum + (i.price * i.qty), 0);
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+
+            const newOrder = {
+                id: 'RM' + Math.floor(1000 + Math.random() * 9000),
+                bedId: bedObj.id,
+                bedLabel: `${bedObj.ward} • ${bedObj.room} (${bedObj.bed})`,
+                customerName: name,
+                customerPhone: phone,
+                eaterType: state.eaterType,
+                allergy: state.allergyNote,
+                note: note,
+                items: [...state.cart],
+                total: total,
+                paymentMethod: payRadio ? payRadio.value : 'COD',
+                paymentStatus: 'UNPAID',
+                status: 'NEW',
+                time: timeStr,
+                createdAt: Date.now()
+            };
+
+            state.orders.unshift(newOrder);
+            state.cart = [];
+            saveState();
+            closeCheckoutModal();
+            renderCustomerView();
+            showToast(`ส่งคำสั่งซื้อ #${newOrder.id} ไปยังห้องครัวเรียบร้อยแล้ว!`);
+        }
+
+        function renderCustomerActiveOrders() {
+            const myOrders = state.orders.filter(o => o.bedId === state.currentBedId && o.status !== 'COMPLETED');
+            const container = document.getElementById('customer-active-orders');
+            if (myOrders.length === 0) {
+                container.classList.add('hidden');
+                return;
+            }
+
+            const statusLabels = {
+                'NEW': { text: 'ส่งออเดอร์แล้ว (รอครัวรับ)', color: 'bg-amber-100 text-amber-800' },
+                'PREPARING': { text: 'กำลังปรุง & จัดใส่ภาชนะเมลามีน', color: 'bg-blue-100 text-blue-800' },
+                'DELIVERING': { text: 'พนักงานกำลังนำอาหารไปส่งที่เตียง', color: 'bg-purple-100 text-purple-800' }
+            };
+
+            container.classList.remove('hidden');
+            container.innerHTML = myOrders.map(o => {
+                const st = statusLabels[o.status] || statusLabels['NEW'];
+                return `
+                    <div class="bg-white border-l-4 border-teal-600 rounded-xl p-3.5 shadow-xs flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold text-sm text-gray-900">บิล #${o.id}</span>
+                                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${st.color}">${st.text}</span>
+                            </div>
+                            <p class="text-xs text-gray-500 mt-1">${o.items.map(i => `${i.name} x${i.qty}`).join(', ')}</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="font-bold text-teal-800 text-sm">฿${o.total}</p>
+                            <p class="text-[11px] text-gray-500">${o.paymentMethod === 'COD' ? 'ชำระเงินสดปลายทาง' : 'สแกน QR เมื่อรับอาหาร'}</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // --- 6. KITCHEN KDS & DELIVERY POS ---
+        function setKitchenFilter(filter) {
+            state.kitchenFilter = filter;
+            document.querySelectorAll('.kfilter-btn').forEach(b => {
+                b.className = 'kfilter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-gray-600 border';
+            });
+            const active = document.getElementById(`kfilter-${filter}`);
+            if (active) active.className = 'kfilter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-teal-700 text-white shadow-sm';
+            renderKitchenView();
+        }
+
+        function updateKitchenBadge() {
+            const newCount = state.orders.filter(o => o.status === 'NEW').length;
+            const badge = document.getElementById('kitchen-badge');
+            if (badge) {
+                if (newCount > 0) {
+                    badge.innerText = newCount;
+                    badge.classList.remove('hidden');
+                } else {
+                    badge.classList.add('hidden');
+                }
+            }
+        }
+
+        function renderKitchenView() {
+            const newOrders = state.orders.filter(o => o.status === 'NEW');
+            const prepOrders = state.orders.filter(o => o.status === 'PREPARING');
+            const delivOrders = state.orders.filter(o => o.status === 'DELIVERING');
+            const compOrders = state.orders.filter(o => o.status === 'COMPLETED');
+            const totalRev = compOrders.reduce((s, o) => s + o.total, 0);
+
+            document.getElementById('kds-stat-new').innerText = newOrders.length;
+            document.getElementById('kds-stat-prep').innerText = prepOrders.length;
+            document.getElementById('kds-stat-deliver').innerText = delivOrders.length;
+            document.getElementById('kds-stat-revenue').innerText = `฿${totalRev}`;
+
+            let list = state.orders;
+            if (state.kitchenFilter === 'ACTIVE') list = state.orders.filter(o => o.status !== 'COMPLETED');
+            else if (state.kitchenFilter !== 'ALL') list = state.orders.filter(o => o.status === state.kitchenFilter);
+
+            const grid = document.getElementById('kitchen-orders-grid');
+            if (list.length === 0) {
+                grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-10 text-center text-gray-400 border border-dashed">ไม่มีรายการออเดอร์ในหมวดนี้</div>`;
+                return;
+            }
+
+            grid.innerHTML = list.map(o => {
+                const statusConfig = {
+                    'NEW': { badge: 'bg-red-100 text-red-700', label: 'ออเดอร์ใหม่', border: 'border-red-300' },
+                    'PREPARING': { badge: 'bg-amber-100 text-amber-800', label: 'กำลังปรุง/จัดถาด', border: 'border-amber-300' },
+                    'DELIVERING': { badge: 'bg-purple-100 text-purple-800', label: 'กำลังนำส่ง', border: 'border-purple-300' },
+                    'COMPLETED': { badge: 'bg-emerald-100 text-emerald-800', label: 'ส่งสำเร็จ/รับเงินแล้ว', border: 'border-emerald-200' }
+                }[o.status];
+
+                return `
+                    <div class="bg-white rounded-2xl p-4 shadow-sm border-2 ${statusConfig.border} flex flex-col justify-between space-y-3">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 border-b pb-2.5">
+                                <div>
+                                    <span class="font-extrabold text-base text-gray-900">#${o.id}</span>
+                                    <span class="text-xs text-gray-500 ml-1.5"><i class="fa-regular fa-clock"></i> ${o.time}</span>
+                                </div>
+                                <span class="text-xs font-bold px-2.5 py-1 rounded-full ${statusConfig.badge}">${statusConfig.label}</span>
+                            </div>
+
+                            <div class="mt-2.5 bg-teal-50/70 p-2.5 rounded-xl border border-teal-100 text-xs space-y-1">
+                                <p class="font-bold text-teal-950 text-sm">${o.bedLabel}</p>
+                                <p class="text-gray-700"><strong>ผู้รับ:</strong> ${o.customerName} (${o.customerPhone})</p>
+                                <p class="text-gray-600"><strong>กลุ่ม:</strong> ${o.eaterType} ${o.allergy ? `<span class="text-red-600 font-bold">[แพ้: ${o.allergy}]</span>` : ''}</p>
+                            </div>
+
+                            <ul class="mt-3 space-y-1.5 text-sm">
+                                ${o.items.map(i => `
+                                    <li class="flex justify-between font-medium text-gray-800">
+                                        <span>${i.name} <strong class="text-teal-700">x${i.qty}</strong></span>
+                                        <span>฿${i.price * i.qty}</span>
+                                    </li>
+                                `).join('')}
+                            </ul>
+                            ${o.note ? `<p class="mt-2 text-xs bg-amber-50 text-amber-900 p-2 rounded-lg border border-amber-200"><strong>หมายเหตุ:</strong> ${o.note}</p>` : ''}
+                        </div>
+
+                        <div class="pt-2.5 border-t space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold px-2.5 py-1 rounded-lg ${o.paymentMethod === 'COD' ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800'}">
+                                    ${o.paymentMethod === 'COD' ? 'เก็บเงินสดปลายทาง' : 'สแกน QR ปลายทาง'}
+                                </span>
+                                <span class="font-extrabold text-lg text-gray-900">฿${o.total}</span>
+                            </div>
+
+                            <!-- Thermal Print Buttons -->
+                            <div class="grid grid-cols-2 gap-1.5">
+                                <button onclick="printThermalSlip('${o.id}', 1)" class="py-1.5 px-2 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-xl text-xs font-semibold flex items-center justify-center gap-1">
+                                    <i class="fa-solid fa-print"></i> พิมพ์ 1 ใบ (แปะถาด)
+                                </button>
+                                <button onclick="printThermalSlip('${o.id}', 2)" class="py-1.5 px-2 bg-gray-800 hover:bg-gray-900 text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-1">
+                                    <i class="fa-solid fa-copy"></i> พิมพ์คู่ 2 ใบ (ครัว+ถาด)
+                                </button>
+                            </div>
+
+                            <!-- Workflow Status Action Buttons -->
+                            <div class="grid grid-cols-1 gap-1.5">
+                                ${o.status === 'NEW' ? `
+                                    <button onclick="advanceOrderStatus('${o.id}', 'PREPARING')" class="w-full py-2.5 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl text-sm shadow-xs">
+                                        รับออเดอร์ & เริ่มปรุง (ภาชนะเมลามีน)
+                                    </button>
+                                ` : ''}
+                                ${o.status === 'PREPARING' ? `
+                                    <button onclick="advanceOrderStatus('${o.id}', 'DELIVERING')" class="w-full py-2.5 bg-purple-600 hover:bg-purple-700 text-white font-bold rounded-xl text-sm shadow-xs">
+                                        จัดชุดเสร็จ -> นำส่งหอผู้ป่วย
+                                    </button>
+                                ` : ''}
+                                ${o.status === 'DELIVERING' ? `
+                                    <div class="grid grid-cols-2 gap-1.5">
+                                        <button onclick="openDeliveryQRModal('${o.id}')" class="py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs sm:text-sm">
+                                            <i class="fa-solid fa-qrcode"></i> เปิด QR รับเงิน
+                                        </button>
+                                        <button onclick="completeOrder('${o.id}')" class="py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs sm:text-sm">
+                                            <i class="fa-solid fa-check"></i> รับเงิน/ส่งสำเร็จ
+                                        </button>
+                                    </div>
+                                ` : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function advanceOrderStatus(orderId, nextStatus) {
+            const order = state.orders.find(o => o.id === orderId);
+            if (order) {
+                order.status = nextStatus;
+                saveState();
+                renderKitchenView();
+                showToast(`อัปเดตสถานะบิล #${orderId} เรียบร้อย`);
+            }
+        }
+
+        function completeOrder(orderId) {
+            const order = state.orders.find(o => o.id === orderId);
+            if (order) {
+                order.status = 'COMPLETED';
+                order.paymentStatus = 'PAID';
+                saveState();
+                sendOrderToGoogleSheet(order);
+                closeDeliveryQRModal();
+                renderKitchenView();
+                showToast(`ปิดงานบิล #${orderId} และบันทึกยอดเงินเข้าบัญชีแล้ว!`);
+            }
+        }
+
+        function openDeliveryQRModal(orderId) {
+            const order = state.orders.find(o => o.id === orderId);
+            if (!order) return;
+
+            document.getElementById('dqr-bed-label').innerText = order.bedLabel;
+            document.getElementById('dqr-amount').innerText = `฿${order.total.toFixed(2)}`;
+            document.getElementById('dqr-order-id').innerText = order.id;
+
+            const qrContainer = document.getElementById('delivery-promptpay-qr');
+            qrContainer.innerHTML = '';
+            const payload = generatePromptPayPayload(state.settings.promptpayId, order.total);
+            if (typeof QRCode !== 'undefined') {
+                new QRCode(qrContainer, { text: payload, width: 180, height: 180 });
+            }
+
+            document.getElementById('dqr-confirm-paid-btn').onclick = () => completeOrder(order.id);
+            document.getElementById('modal-delivery-qr').classList.remove('hidden');
+        }
+
+        function closeDeliveryQRModal() {
+            document.getElementById('modal-delivery-qr').classList.add('hidden');
+        }
+
+        // --- 7. THERMAL 80MM PRINTING ---
+        function printThermalSlip(orderId, copies = 1) {
+            const order = state.orders.find(o => o.id === orderId);
+            if (!order) return;
+
+            const slipHTML = (copyLabel) => `
+                <div style="border-bottom: 1px dashed #000; padding-bottom: 8px; margin-bottom: 8px;">
+                    <div style="text-align: center; font-weight: bold; font-size: 14px;">${state.settings.hospitalName}</div>
+                    <div style="text-align: center; font-size: 11px;">[ ${copyLabel} ] • ภาชนะเมลามีน</div>
+                    <div style="margin-top: 6px; font-size: 13px; font-weight: bold;">บิล #${order.id} (${order.time})</div>
+                    <div style="font-size: 13px; font-weight: bold; border: 1px solid #000; padding: 3px 5px; margin: 4px 0;">
+                        ${order.bedLabel}
+                    </div>
+                    <div>ผู้รับ: ${order.customerName} (${order.customerPhone})</div>
+                    <div>กลุ่ม: ${order.eaterType}</div>
+                    ${order.allergy ? `<div style="font-weight:bold;">*** แพ้อาหาร: ${order.allergy} ***</div>` : ''}
+                </div>
+                <div style="border-bottom: 1px dashed #000; padding-bottom: 8px; margin-bottom: 8px;">
+                    ${order.items.map(i => `
+                        <div style="display:flex; justify-content:space-between; font-size: 13px;">
+                            <span>${i.name} x${i.qty}</span>
+                            <span>${i.price * i.qty}</span>
+                        </div>
+                    `).join('')}
+                    ${order.note ? `<div style="margin-top:4px; font-size:11px;">หมายเหตุ: ${o.note}</div>` : ''}
+                </div>
+                <div style="font-size: 14px; font-weight: bold; display:flex; justify-content:space-between;">
+                    <span>ยอดสุทธิ (${order.paymentMethod === 'COD' ? 'เก็บเงินสด' : 'สแกน QR'})</span>
+                    <span>${order.total} บาท</span>
+                </div>
+                <div style="margin-top: 8px; border-top: 1px solid #000; padding-top: 5px; font-size: 10px;">
+                    <div>บันทึกเวลาจัดส่ง 3 จุด (วาระ 4.1):</div>
+                    <div>[ ] 1. ครัวจัดเสร็จ: ____:____ น.</div>
+                    <div>[ ] 2. รถขนส่งออก: ____:____ น.</div>
+                    <div>[ ] 3. ถึงหอผู้ป่วย: ____:____ น.</div>
+                </div>
+            `;
+
+            const printArea = document.getElementById('thermal-print-area');
+            if (copies === 2) {
+                printArea.innerHTML = `
+                    <div class="page-break">${slipHTML('ใบปะหน้าถาดอาหาร - ส่งผู้ป่วย')}</div>
+                    <div>${slipHTML('สำเนาห้องครัว - สายพานผลิต')}</div>
+                `;
+            } else {
+                printArea.innerHTML = slipHTML('ใบปะหน้าถาดอาหาร - ส่งผู้ป่วย');
+            }
+
+            window.print();
+        }
+
+        // --- 8. ADMIN VIEW & CUSTOMIZATION ---
+        function switchAdminTab(tab) {
+            document.querySelectorAll('.adm-section').forEach(s => s.classList.add('hidden'));
+            document.querySelectorAll('.adm-tab').forEach(b => {
+                b.className = 'adm-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-gray-600 border';
+            });
+            document.getElementById(`adm-sec-${tab}`).classList.remove('hidden');
+            document.getElementById(`adm-tab-${tab}`).className = 'adm-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-teal-700 text-white';
+            renderAdminView();
+        }
+
+        function renderAdminView() {
+            // 1. Menu Table
+            document.getElementById('admin-menu-table').innerHTML = state.menu.map(m => `
+                <tr class="hover:bg-gray-50">
+                    <td class="p-3.5 font-semibold text-gray-900">${m.name}</td>
+                    <td class="p-3.5 text-gray-600">${m.category}</td>
+                    <td class="p-3.5"><span class="text-xs bg-teal-50 text-teal-700 px-2 py-0.5 rounded-md">${m.tag || '-'}</span></td>
+                    <td class="p-3.5 font-bold">฿${m.price}</td>
+                    <td class="p-3.5">
+                        <button onclick="toggleMenuAvailability('${m.id}')" class="px-2.5 py-1 rounded-full text-xs font-bold ${m.available ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}">
+                            ${m.available ? 'พร้อมเสิร์ฟ' : 'ปิด/หมด'}
+                        </button>
+                    </td>
+                    <td class="p-3.5 text-right">
+                        <button onclick="deleteMenuItem('${m.id}')" class="text-red-500 hover:text-red-700 p-1.5"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+
+            // 2. Beds & QR Codes
+            const bedsGrid = document.getElementById('admin-beds-grid');
+            bedsGrid.innerHTML = state.beds.map(b => `
+                <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm flex flex-col items-center text-center space-y-2.5">
+                    <div class="w-full flex justify-between items-center text-xs text-gray-400">
+                        <span>ID: ${b.id}</span>
+                        <button onclick="deleteBed('${b.id}')" class="text-red-400 hover:text-red-600"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                    <h4 class="font-bold text-gray-900 text-base">${b.ward}<br><span class="text-teal-700">${b.room} • ${b.bed}</span></h4>
+                    <div id="bed-qr-${b.id}" class="p-2 bg-white border rounded-xl"></div>
+                    <div class="grid grid-cols-2 gap-2 w-full pt-1">
+                        <button onclick="testScanBed('${b.id}')" class="py-1.5 px-2 bg-teal-50 hover:bg-teal-100 text-teal-800 rounded-xl text-xs font-semibold">
+                            <i class="fa-solid fa-mobile-screen"></i> สแกนเตียงนี้
+                        </button>
+                        <button onclick="printBedQRTentCard('${b.id}')" class="py-1.5 px-2 bg-gray-800 hover:bg-gray-900 text-white rounded-xl text-xs font-semibold">
+                            <i class="fa-solid fa-print"></i> พิมพ์ป้าย QR
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+
+            const baseUrl = window.location.href.split('?')[0];
+            const dbQuery = state.settings.firebaseDbUrl ? `&db=${encodeURIComponent(state.settings.firebaseDbUrl)}` : '';
+            if (typeof QRCode !== 'undefined') {
+                state.beds.forEach(b => {
+                    const container = document.getElementById(`bed-qr-${b.id}`);
+                    if (container) {
+                        container.innerHTML = '';
+                        new QRCode(container, {
+                            text: `${baseUrl}?bed=${b.id}${dbQuery}`,
+                            width: 110,
+                            height: 110
+                        });
+                    }
+                });
+            }
+
+            // 3. Reports
+            const completed = state.orders.filter(o => o.status === 'COMPLETED');
+            const cashOrders = completed.filter(o => o.paymentMethod === 'COD');
+            const qrOrders = completed.filter(o => o.paymentMethod !== 'COD');
+
+            document.getElementById('rep-cash-total').innerText = `฿${cashOrders.reduce((s, o) => s + o.total, 0)}`;
+            document.getElementById('rep-cash-count').innerText = `${cashOrders.length} รายการ`;
+            document.getElementById('rep-qr-total').innerText = `฿${qrOrders.reduce((s, o) => s + o.total, 0)}`;
+            document.getElementById('rep-qr-count').innerText = `${qrOrders.length} รายการ`;
+            document.getElementById('rep-grand-total').innerText = `฿${completed.reduce((s, o) => s + o.total, 0)}`;
+            document.getElementById('rep-grand-count').innerText = `${completed.length} รายการ`;
+
+            document.getElementById('rep-orders-table').innerHTML = state.orders.map(o => `
+                <tr>
+                    <td class="p-3 font-medium">#${o.id}<br><span class="text-gray-400 text-[11px]">${o.time}</span></td>
+                    <td class="p-3">${o.bedLabel}<br><span class="text-gray-500 text-[11px]">${o.customerName}</span></td>
+                    <td class="p-3">${o.items.map(i => `${i.name} x${i.qty}`).join(', ')}</td>
+                    <td class="p-3">${o.paymentMethod === 'COD' ? 'เงินสด' : 'สแกน QR'}</td>
+                    <td class="p-3 font-bold">฿${o.total}</td>
+                    <td class="p-3">${o.status === 'COMPLETED' ? '<span class="text-emerald-600 font-bold">ปิดบิลแล้ว</span>' : '<span class="text-amber-600">กำลังดำเนินการ</span>'}</td>
+                </tr>
+            `).join('');
+        }
+
+        function addNewMenuItem() {
+            const name = document.getElementById('new-menu-name').value.trim();
+            const category = document.getElementById('new-menu-cat').value;
+            const price = parseFloat(document.getElementById('new-menu-price').value);
+            const tag = document.getElementById('new-menu-tag').value.trim();
+
+            if (!name || isNaN(price) || price <= 0) {
+                showToast('กรุณากรอกชื่อเมนูและราคาให้ถูกต้อง');
+                return;
+            }
+
+            state.menu.push({
+                id: 'M' + Date.now().toString().slice(-4),
+                name,
+                category,
+                price,
+                tag: tag || category,
+                desc: 'ปรุงสดใหม่ตามมาตรฐานโภชนาการโรงพยาบาล',
+                image: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=400&q=80',
+                available: true
+            });
+
+            document.getElementById('new-menu-name').value = '';
+            document.getElementById('new-menu-price').value = '';
+            document.getElementById('new-menu-tag').value = '';
+            saveState();
+            renderAdminView();
+            showToast('เพิ่มเมนูอาหารเรียบร้อย');
+        }
+
+        function toggleMenuAvailability(id) {
+            const m = state.menu.find(x => x.id === id);
+            if (m) {
+                m.available = !m.available;
+                saveState();
+                renderAdminView();
+            }
+        }
+
+        function deleteMenuItem(id) {
+            state.menu = state.menu.filter(x => x.id !== id);
+            saveState();
+            renderAdminView();
+            showToast('ลบเมนูอาหารแล้ว');
+        }
+
+        function addNewBed() {
+            const ward = document.getElementById('new-bed-ward').value.trim();
+            const room = document.getElementById('new-bed-room').value.trim();
+            const bed = document.getElementById('new-bed-num').value.trim();
+
+            if (!ward || !room || !bed) {
+                showToast('กรุณากรอกชื่อหอผู้ป่วย เลขห้อง และเตียงให้ครบ');
+                return;
+            }
+
+            const id = `${ward.replace(/\s+/g, '')}-${room.replace(/\s+/g, '')}-${bed.replace(/\s+/g, '')}-${Date.now().toString().slice(-2)}`;
+            state.beds.push({ id, ward, room, bed });
+
+            document.getElementById('new-bed-ward').value = '';
+            document.getElementById('new-bed-room').value = '';
+            document.getElementById('new-bed-num').value = '';
+            saveState();
+            renderAdminView();
+            showToast('สร้างจุดสั่งอาหารและ QR Code เตียงใหม่เรียบร้อย');
+        }
+
+        function deleteBed(id) {
+            if (state.beds.length <= 1) {
+                showToast('ต้องมีอย่างน้อย 1 เตียงในระบบ');
+                return;
+            }
+            state.beds = state.beds.filter(b => b.id !== id);
+            saveState();
+            renderAdminView();
+            showToast('ลบจุดสั่งอาหารแล้ว');
+        }
+
+        function testScanBed(bedId) {
+            state.currentBedId = bedId;
+            enableCustomerLockedMode();
+            openSafetyModal();
+        }
+
+        function printBedQRTentCard(bedId) {
+            const bed = state.beds.find(b => b.id === bedId);
+            if (!bed) return;
+            const baseUrl = window.location.href.split('?')[0];
+            const dbQuery = state.settings.firebaseDbUrl ? `&db=${encodeURIComponent(state.settings.firebaseDbUrl)}` : '';
+            const qrUrl = `${baseUrl}?bed=${bed.id}${dbQuery}`;
+
+            const printArea = document.getElementById('thermal-print-area');
+            printArea.innerHTML = `
+                <div style="text-align:center; border: 2px solid #000; padding: 10px; border-radius: 8px;">
+                    <div style="font-weight:bold; font-size:14px;">สั่งอาหารสำหรับญาติ / ผู้ป่วย</div>
+                    <div style="font-size:11px; margin-bottom:6px;">${state.settings.hospitalName}</div>
+                    <div style="font-size:14px; font-weight:bold; background:#000; color:#fff; padding:4px; margin:6px 0;">
+                        ${bed.ward}<br>${bed.room} (${bed.bed})
+                    </div>
+                    <div id="print-tent-qr" style="display:flex; justify-content:center; margin:10px 0;"></div>
+                    <div style="font-size:11px; font-weight:bold;">สแกน QR Code เพื่อเปิดเมนูอาหาร</div>
+                    <div style="font-size:10px; margin-top:4px;">ชำระเงินสด หรือ สแกนจ่ายเมื่อรับอาหาร<br>เปิดบริการ: ${state.settings.serviceHours} | โทร ${state.settings.callCenter}</div>
+                </div>
+            `;
+            if (typeof QRCode !== 'undefined') {
+                new QRCode(document.getElementById('print-tent-qr'), { text: qrUrl, width: 140, height: 140 });
+            }
+            setTimeout(() => window.print(), 250);
+        }
+
+        function saveSettings() {
+            state.settings.hospitalName = document.getElementById('set-hospital-name').value.trim() || DEFAULT_SETTINGS.hospitalName;
+            state.settings.callCenter = document.getElementById('set-call-center').value.trim() || '6565';
+            state.settings.promptpayId = document.getElementById('set-promptpay-id').value.trim() || DEFAULT_SETTINGS.promptpayId;
+            state.settings.serviceHours = document.getElementById('set-service-hours').value.trim();
+            state.settings.staffPin = document.getElementById('set-staff-pin').value.trim() || '1234';
+            state.settings.enableCOD = document.getElementById('set-pay-cod').checked;
+            state.settings.enableQR = document.getElementById('set-pay-qr').checked;
+            state.settings.firebaseDbUrl = document.getElementById('set-firebase-url').value.trim();
+            state.settings.gsheetWebhookUrl = document.getElementById('set-gsheet-webhook').value.trim();
+
+            saveState();
+            applySettingsToUI();
+            initFirebaseSync();
+            showToast('บันทึกการตั้งค่าระบบทั้งหมดเรียบร้อย');
+        }
+
+        function resetDemoData() {
+            localStorage.removeItem('rama_pos_settings');
+            localStorage.removeItem('rama_pos_beds');
+            localStorage.removeItem('rama_pos_menu');
+            localStorage.removeItem('rama_pos_orders');
+            location.reload();
+        }
+
+        function exportOrdersCSV() {
+            const headers = ['เลขบิล', 'เวลา', 'หอผู้ป่วย/เตียง', 'ชื่อผู้รับ', 'เบอร์โทร', 'กลุ่มผู้ทาน', 'แพ้อาหาร', 'รายการอาหาร', 'วิธีชำระเงิน', 'ยอดเงิน', 'สถานะ'];
+            const rows = state.orders.map(o => [
+                o.id,
+                o.time,
+                `"${o.bedLabel}"`,
+                `"${o.customerName}"`,
+                `"${o.customerPhone}"`,
+                `"${o.eaterType}"`,
+                `"${o.allergy || '-'}"`,
+                `"${o.items.map(i => `${i.name} x${i.qty}`).join(', ')}"`,
+                o.paymentMethod === 'COD' ? 'เงินสด (COD)' : 'สแกน QR',
+                o.total,
+                o.status
+            ]);
+
+            const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Rama_RoomService_Report_${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+            showToast('ส่งออกไฟล์ Excel (CSV) เรียบร้อยแล้ว');
+        }
+
+        // --- 9. UTILITIES (PROMPTPAY EMVCO QR GENERATOR, AUDIO ALERT, TOAST) ---
+        function generatePromptPayPayload(targetId, amount) {
+            const cleanId = targetId.replace(/[^0-9]/g, '');
+            let formattedId = cleanId;
+            let subTag = '01';
+            if (cleanId.length === 10 && cleanId.startsWith('0')) {
+                formattedId = '0066' + cleanId.substring(1);
+                subTag = '01';
+            } else if (cleanId.length === 13) {
+                subTag = '02';
+            }
+
+            const f = (tag, val) => tag + String(val.length).padStart(2, '0') + val;
+            const merchantInfo = f('00', 'A000000677010111') + f(subTag, formattedId);
+            const amountStr = Number(amount).toFixed(2);
+
+            let payload = f('00', '01') + f('01', '12') + f('29', merchantInfo) + f('53', '764') + f('54', amountStr) + f('58', 'TH') + '6304';
+
+            let crc = 0xFFFF;
+            for (let i = 0; i < payload.length; i++) {
+                crc ^= payload.charCodeAt(i) << 8;
+                for (let j = 0; j < 8; j++) {
+                    crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) : (crc << 1);
+                }
+            }
+            const crcHex = (crc & 0xFFFF).toString(16).toUpperCase().padStart(4, '0');
+            return payload + crcHex;
+        }
+
+        function playNotificationSound() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(880, ctx.currentTime);
+                osc.frequency.setValueAtTime(1100, ctx.currentTime + 0.15);
+                gain.gain.setValueAtTime(0.2, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.5);
+            } catch (e) {
+                console.log('Audio alert blocked until user interaction');
+            }
+        }
+
+        let toastTimeout;
+        function showToast(msg) {
+            const box = document.getElementById('toast-box');
+            document.getElementById('toast-message').innerText = msg;
+            box.classList.remove('hidden');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => box.classList.add('hidden'), 3200);
+        }
+    </script>
+</body>
+</html>
