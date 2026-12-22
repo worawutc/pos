@@ -122,6 +122,17 @@
                 <i class="fa-solid fa-chevron-right text-amber-500 text-xs"></i>
             </div>
 
+            <!-- Store Closed / Out of Hours Banner -->
+            <div id="customer-closed-banner" class="hidden bg-red-50 border-2 border-red-200 rounded-2xl p-4 flex items-center gap-3 text-red-900 text-xs sm:text-sm">
+                <div class="w-10 h-10 rounded-xl bg-red-100 text-red-600 flex items-center justify-center text-lg shrink-0">
+                    <i class="fa-solid fa-clock"></i>
+                </div>
+                <div>
+                    <p class="font-bold text-sm text-red-800">ขณะนี้อยู่นอกเวลาให้บริการสั่งอาหาร</p>
+                    <p id="closed-banner-detail" class="text-xs text-red-700 mt-0.5">เปิดรับออเดอร์เวลา 07:00 - 19:00 น. (หากมีเหตุจำเป็นกรุณาติดต่อโทร 6565)</p>
+                </div>
+            </div>
+
             <!-- Customer Active Order Tracking Banner -->
             <div id="customer-active-orders" class="hidden space-y-2"></div>
 
@@ -169,11 +180,39 @@
             </div>
 
             <!-- KDS Summary Cards -->
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
                 <div class="bg-white p-3.5 rounded-2xl border border-red-100 shadow-xs">
                     <p class="text-xs text-gray-500">ออเดอร์เข้าใหม่</p>
                     <p id="kds-stat-new" class="text-2xl font-extrabold text-red-600 mt-0.5">0</p>
                 </div>
+                <div class="bg-white p-3.5 rounded-2xl border border-amber-100 shadow-xs">
+                    <p class="text-xs text-gray-500">กำลังปรุง / จัดถาด</p>
+                    <p id="kds-stat-prep" class="text-2xl font-extrabold text-amber-600 mt-0.5">0</p>
+                </div>
+                <div class="bg-white p-3.5 rounded-2xl border border-purple-100 shadow-xs">
+                    <p class="text-xs text-gray-500">กำลังนำส่งหอผู้ป่วย</p>
+                    <p id="kds-stat-deliver" class="text-2xl font-extrabold text-purple-600 mt-0.5">0</p>
+                </div>
+                <div class="bg-white p-3.5 rounded-2xl border border-orange-100 shadow-xs">
+                    <p class="text-xs text-gray-500">รอเก็บถาดเมลามีนคืน</p>
+                    <p id="kds-stat-tray" class="text-2xl font-extrabold text-orange-600 mt-0.5">0</p>
+                </div>
+                <div class="col-span-2 sm:col-span-1 bg-white p-3.5 rounded-2xl border border-emerald-100 shadow-xs">
+                    <p class="text-xs text-gray-500">ยอดขายปิดบิลแล้ว</p>
+                    <p id="kds-stat-revenue" class="text-2xl font-extrabold text-emerald-700 mt-0.5">฿0</p>
+                </div>
+            </div>
+
+            <!-- KDS Filter Buttons -->
+            <div class="flex items-center gap-2 overflow-x-auto pb-1">
+                <button id="kfilter-ACTIVE" onclick="setKitchenFilter('ACTIVE')" class="kfilter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-teal-700 text-white shadow-sm">งานที่กำลังดำเนินการ</button>
+                <button id="kfilter-NEW" onclick="setKitchenFilter('NEW')" class="kfilter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-gray-600 border">ออเดอร์ใหม่</button>
+                <button id="kfilter-PREPARING" onclick="setKitchenFilter('PREPARING')" class="kfilter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-gray-600 border">กำลังปรุง</button>
+                <button id="kfilter-DELIVERING" onclick="setKitchenFilter('DELIVERING')" class="kfilter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-gray-600 border">กำลังนำส่ง</button>
+                <button id="kfilter-TRAY_PENDING" onclick="setKitchenFilter('TRAY_PENDING')" class="kfilter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-orange-700 border border-orange-200">รอเก็บถาดเมลามีนคืน</button>
+                <button id="kfilter-COMPLETED" onclick="setKitchenFilter('COMPLETED')" class="kfilter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-gray-600 border">ส่งสำเร็จแล้ว</button>
+                <button id="kfilter-CANCELLED" onclick="setKitchenFilter('CANCELLED')" class="kfilter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-gray-500 border">บิลที่ยกเลิก</button>
+            </div>
                 <div class="bg-white p-3.5 rounded-2xl border border-amber-100 shadow-xs">
                     <p class="text-xs text-gray-500">กำลังปรุง / จัดถาด</p>
                     <p id="kds-stat-prep" class="text-2xl font-extrabold text-amber-600 mt-0.5">0</p>
@@ -370,21 +409,27 @@
 
             <!-- Admin Section 4: Multi-User Management & Activity Audit Logs -->
             <div id="adm-sec-users" class="adm-section hidden space-y-5">
-                <!-- Add New Staff User -->
+                <!-- Add / Edit Staff User -->
                 <div class="bg-white p-4 sm:p-5 rounded-2xl border shadow-xs space-y-3">
-                    <h3 class="font-bold text-base text-gray-900"><i class="fa-solid fa-user-plus text-teal-600 mr-1"></i> เพิ่มผู้ใช้งานระบบ (เจ้าหน้าที่โภชนาการ / ครัว / จัดส่ง)</h3>
+                    <h3 id="user-form-title" class="font-bold text-base text-gray-900"><i class="fa-solid fa-user-plus text-teal-600 mr-1"></i> เพิ่มผู้ใช้งานระบบ (เจ้าหน้าที่โภชนาการ / ครัว / จัดส่ง)</h3>
+                    <input type="hidden" id="edit-user-id" value="">
                     <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-sm">
                         <input type="text" id="new-user-name" placeholder="ชื่อ-นามสกุล หรือ ชื่อเล่น *" class="border rounded-xl px-3 py-2">
                         <input type="text" id="new-user-username" placeholder="รหัสผู้ใช้ / Username (เช่น somchai) *" class="border rounded-xl px-3 py-2 font-mono">
-                        <input type="text" id="new-user-pin" maxlength="8" inputmode="numeric" placeholder="รหัส PIN ส่วนตัว (สูงสุด 8 หลัก) *" class="border rounded-xl px-3 py-2 font-mono">
+                        <input type="text" id="new-user-pin" maxlength="8" inputmode="numeric" placeholder="รหัส PIN ส่วนตัว (4-8 หลัก) *" class="border rounded-xl px-3 py-2 font-mono">
                         <select id="new-user-role" class="border rounded-xl px-3 py-2 bg-white">
                             <option value="KITCHEN">พนักงานครัว & จัดส่ง</option>
                             <option value="ADMIN">ผู้ดูแลระบบ (Admin เข้าได้ทุกหน้า)</option>
                         </select>
                     </div>
-                    <button onclick="addStaffUser()" class="bg-teal-700 hover:bg-teal-800 text-white font-semibold rounded-xl px-6 py-2.5 text-sm shadow-xs transition">
-                        <i class="fa-solid fa-plus mr-1"></i> สร้างบัญชีผู้ใช้งาน
-                    </button>
+                    <div class="flex items-center gap-2">
+                        <button id="save-user-btn" onclick="saveStaffUser()" class="bg-teal-700 hover:bg-teal-800 text-white font-semibold rounded-xl px-6 py-2.5 text-sm shadow-xs transition">
+                            <i class="fa-solid fa-plus mr-1"></i> สร้างบัญชีผู้ใช้งาน
+                        </button>
+                        <button id="cancel-edit-user-btn" onclick="cancelEditStaffUser()" class="hidden bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold rounded-xl px-4 py-2.5 text-sm">
+                            ยกเลิกการแก้ไข
+                        </button>
+                    </div>
                 </div>
 
                 <!-- Users List Table -->
@@ -449,12 +494,21 @@
                         <input type="text" id="set-promptpay-id" class="w-full border rounded-xl px-3 py-2 font-mono">
                     </div>
                     <div>
-                        <label class="block font-semibold text-gray-700 mb-1">เวลาเปิดให้บริการ</label>
-                        <input type="text" id="set-service-hours" class="w-full border rounded-xl px-3 py-2">
+                        <label class="block font-semibold text-gray-700 mb-1">เวลาเปิด-ปิดรับออเดอร์อัตโนมัติ (24 ชม.)</label>
+                        <div class="flex items-center gap-2">
+                            <input type="time" id="set-open-time" class="border rounded-xl px-3 py-2 font-mono">
+                            <span class="text-gray-500 font-bold">ถึง</span>
+                            <input type="time" id="set-close-time" class="border rounded-xl px-3 py-2 font-mono">
+                            <label class="flex items-center gap-1.5 text-xs font-semibold text-teal-800 ml-1 cursor-pointer">
+                                <input type="checkbox" id="set-enforce-hours" class="w-4 h-4 text-teal-600 rounded">
+                                <span>บังคับล็อกนอกเวลา</span>
+                            </label>
+                        </div>
+                        <input type="hidden" id="set-service-hours">
                     </div>
                     <div>
                         <label class="block font-semibold text-gray-700 mb-1">รหัส PIN แอดมินหลักสำรอง (สูงสุด 8 หลัก)</label>
-                        <input type="text" id="set-staff-pin" maxlength="8" class="w-full border rounded-xl px-3 py-2 font-mono tracking-widest">
+                        <input type="password" id="set-staff-pin" maxlength="8" placeholder="ใส่รหัสใหม่หากต้องการเปลี่ยน" class="w-full border rounded-xl px-3 py-2 font-mono tracking-widest">
                     </div>
                     <div class="flex flex-col justify-center space-y-2 pt-2">
                         <label class="flex items-center gap-2 cursor-pointer">
@@ -503,6 +557,9 @@
                     </button>
                     <button onclick="pushLocalToCloud()" class="px-4 py-2.5 bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 font-semibold rounded-xl text-sm">
                         <i class="fa-solid fa-rotate mr-1"></i> อัปโหลดข้อมูลขึ้น Cloud ทันที
+                    </button>
+                    <button onclick="purgeOldPDPAData()" class="px-4 py-2.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-semibold rounded-xl text-sm">
+                        <i class="fa-solid fa-user-shield mr-1"></i> ล้างข้อมูลส่วนบุคคลเกิน 30 วัน (PDPA)
                     </button>
                     <button onclick="resetDemoData()" class="px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-xl text-sm">
                         รีเซ็ตข้อมูลตัวอย่างเริ่มต้น
@@ -690,6 +747,43 @@
         </div>
     </div>
 
+    <!-- 6. Void / Cancel Order Modal (Admin Approval + Audit Reason) -->
+    <div id="modal-void-order" class="hidden fixed inset-0 bg-black/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center gap-3 text-red-700">
+                <div class="w-11 h-11 rounded-2xl bg-red-100 flex items-center justify-center text-xl shrink-0">
+                    <i class="fa-solid fa-ban"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-lg leading-tight">ยกเลิกคำสั่งซื้อ (Void Order)</h3>
+                    <p id="void-order-subtitle" class="text-xs text-gray-500">บิล #RM0000</p>
+                </div>
+            </div>
+            <input type="hidden" id="void-order-id" value="">
+            <div class="space-y-3 text-sm">
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">ระบุเหตุผลการยกเลิกบิล *</label>
+                    <select id="void-reason-select" onchange="document.getElementById('void-reason-custom').classList.toggle('hidden', this.value !== 'OTHER')" class="w-full border rounded-xl px-3 py-2 bg-white">
+                        <option value="ผู้ป่วย/ญาติขอยกเลิกก่อนปรุง">ผู้ป่วย/ญาติขอยกเลิกก่อนปรุง</option>
+                        <option value="สั่งซ้ำซ้อน / สั่งผิดรายการ">สั่งซ้ำซ้อน / สั่งผิดรายการ</option>
+                        <option value="แพทย์มีคำสั่งงดน้ำงดอาหาร (NPO) ด่วน">แพทย์มีคำสั่งงดน้ำงดอาหาร (NPO) ด่วน</option>
+                        <option value="วัตถุดิบหมดไม่สามารถจัดส่งได้">วัตถุดิบหมดไม่สามารถจัดส่งได้</option>
+                        <option value="OTHER">เหตุผลอื่นๆ (ระบุเอง)</option>
+                    </select>
+                    <input type="text" id="void-reason-custom" placeholder="พิมพ์เหตุผลการยกเลิก..." class="hidden w-full border rounded-xl px-3 py-2 mt-2">
+                </div>
+                <div id="void-admin-pin-box" class="bg-amber-50 p-3 rounded-xl border border-amber-200 space-y-1.5">
+                    <label class="block text-xs font-bold text-amber-900">ต้องใช้รหัส PIN ผู้ดูแลระบบ (Admin) อนุมัติ *</label>
+                    <input type="password" id="void-admin-pin" maxlength="8" inputmode="numeric" placeholder="กรอก PIN ของ Admin" class="w-full border bg-white rounded-xl px-3 py-2 text-center font-mono tracking-widest">
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-1">
+                <button onclick="document.getElementById('modal-void-order').classList.add('hidden')" class="py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-xl text-sm">ปิด</button>
+                <button onclick="confirmVoidOrder()" class="py-2.5 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl text-sm">ยืนยันยกเลิกบิล</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Hidden Printable Thermal Slip Area -->
     <div id="thermal-print-area" class="hidden"></div>
 
@@ -711,6 +805,9 @@
             callCenter: '6565',
             promptpayId: '0994000158378',
             serviceHours: '07:00 - 19:00 น.',
+            openTime: '07:00',
+            closeTime: '19:00',
+            enforceHours: false,
             staffPin: '1234',
             enableCOD: true,
             enableQR: true,
@@ -828,6 +925,83 @@
         };
 
         let firebaseDb = null;
+
+        // --- SECURITY & PDPA HELPERS (SHA-256 PIN HASHING, MASKING, IDLE LOCK) ---
+        async function hashPinSHA256(pinStr) {
+            if (!pinStr) return '';
+            if (pinStr.startsWith('sha256:')) return pinStr;
+            try {
+                const msgBuffer = new TextEncoder().encode('RAMA_POS_SALT_' + pinStr);
+                const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+                const hashArray = Array.from(new Uint8Array(hashBuffer));
+                return 'sha256:' + hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+            } catch (e) {
+                return pinStr;
+            }
+        }
+
+        async function verifyPinAgainstStored(plainPin, storedPin) {
+            if (!plainPin || !storedPin) return false;
+            if (storedPin.startsWith('sha256:')) {
+                const hashedInput = await hashPinSHA256(plainPin);
+                return hashedInput === storedPin;
+            }
+            return plainPin === storedPin;
+        }
+
+        async function migratePlaintextPinsToHash() {
+            let changed = false;
+            for (let u of state.users) {
+                if (u.pin && !u.pin.startsWith('sha256:')) {
+                    u.pin = await hashPinSHA256(u.pin);
+                    changed = true;
+                }
+            }
+            if (state.settings.staffPin && !state.settings.staffPin.startsWith('sha256:')) {
+                state.settings.staffPin = await hashPinSHA256(state.settings.staffPin);
+                changed = true;
+            }
+            if (changed) saveState(false);
+        }
+
+        function maskPhonePDPA(phone, isCompleted) {
+            if (!phone) return '-';
+            if (!isCompleted) return phone;
+            const digits = phone.replace(/\D/g, '');
+            if (digits.length >= 9) {
+                return digits.slice(0, 3) + '-XXX-' + digits.slice(-4);
+            }
+            return phone;
+        }
+
+        function isStoreCurrentlyOpen() {
+            if (!state.settings.enforceHours) return true;
+            const openStr = state.settings.openTime || '07:00';
+            const closeStr = state.settings.closeTime || '19:00';
+            const [openH, openM] = openStr.split(':').map(Number);
+            const [closeH, closeM] = closeStr.split(':').map(Number);
+
+            const now = new Date();
+            const currentMins = now.getHours() * 60 + now.getMinutes();
+            const openMins = openH * 60 + openM;
+            const closeMins = closeH * 60 + closeM;
+
+            return currentMins >= openMins && currentMins <= closeMins;
+        }
+
+        let lastStaffActivityTime = Date.now();
+        function resetStaffIdleTimer() {
+            lastStaffActivityTime = Date.now();
+        }
+        ['click', 'keydown', 'touchstart'].forEach(evt => {
+            document.addEventListener(evt, resetStaffIdleTimer, { passive: true });
+        });
+        setInterval(() => {
+            if (state.isStaffAuthenticated && (Date.now() - lastStaffActivityTime > 30 * 60 * 1000)) {
+                logoutStaffMode();
+                showToast('ล็อกหน้าจออัตโนมัติเนื่องจากไม่มีการใช้งานเกิน 30 นาที');
+            }
+        }, 30000);
 
         function logStaffActivity(action, detail) {
             const actor = state.currentStaffUser
@@ -1007,7 +1181,7 @@
         }
 
         // --- 3. INITIALIZATION ---
-        window.onload = function() {
+        window.onload = async function() {
             const urlParams = new URLSearchParams(window.location.search);
             const dbParam = urlParams.get('db');
             if (dbParam) {
@@ -1018,6 +1192,7 @@
             const bedParam = urlParams.get('bed');
             const roleParam = urlParams.get('role');
 
+            await migratePlaintextPinsToHash();
             applySettingsToUI();
             initFirebaseSync();
             renderCustomerView();
@@ -1045,8 +1220,11 @@
             document.getElementById('set-receipt-subheader').value = state.settings.receiptSubheader || '';
             document.getElementById('set-call-center').value = state.settings.callCenter;
             document.getElementById('set-promptpay-id').value = state.settings.promptpayId;
+            document.getElementById('set-open-time').value = state.settings.openTime || '07:00';
+            document.getElementById('set-close-time').value = state.settings.closeTime || '19:00';
+            document.getElementById('set-enforce-hours').checked = Boolean(state.settings.enforceHours);
             document.getElementById('set-service-hours').value = state.settings.serviceHours;
-            document.getElementById('set-staff-pin').value = state.settings.staffPin || '1234';
+            document.getElementById('set-staff-pin').value = '';
             document.getElementById('set-pay-cod').checked = state.settings.enableCOD;
             document.getElementById('set-pay-qr').checked = state.settings.enableQR;
             document.getElementById('set-firebase-url').value = state.settings.firebaseDbUrl || '';
@@ -1194,19 +1372,18 @@
             }
             document.getElementById('modal-staff-pin').classList.add('hidden');
         }
-
-        function verifyStaffPin() {
+        async function verifyStaffPin() {
             if (checkPinLockoutStatus()) return;
 
             const selectedUserId = document.getElementById('staff-user-select')?.value;
             const entered = document.getElementById('staff-pin-input').value.trim();
             const targetUser = state.users.find(u => u.id === selectedUserId);
 
-            // Check either selected user's personal PIN or master fallback admin PIN
-            const isMasterAdminFallback = (!targetUser && entered === (state.settings.staffPin || '1234'));
-            const isUserMatched = targetUser && (entered === targetUser.pin || (targetUser.role === 'ADMIN' && entered === (state.settings.staffPin || '1234')));
+            const masterStoredPin = state.settings.staffPin || '1234';
+            const isMasterMatched = await verifyPinAgainstStored(entered, masterStoredPin);
+            const isUserMatched = targetUser ? await verifyPinAgainstStored(entered, targetUser.pin) : false;
 
-            if (isUserMatched || isMasterAdminFallback) {
+            if (isUserMatched || (targetUser && targetUser.role === 'ADMIN' && isMasterMatched) || (!targetUser && isMasterMatched)) {
                 const loggedUser = targetUser || { id: 'MASTER', name: 'ผู้ดูแลระบบหลัก', username: 'admin', role: 'ADMIN' };
 
                 if (state.pendingStaffRole === 'admin' && loggedUser.role !== 'ADMIN') {
@@ -1216,6 +1393,7 @@
 
                 localStorage.setItem('rama_pos_pin_attempts', '0');
                 localStorage.removeItem('rama_pos_pin_lock_until');
+                resetStaffIdleTimer();
                 state.isStaffAuthenticated = true;
                 state.currentStaffUser = loggedUser;
                 state.isCustomerLockedMode = false;
@@ -1271,6 +1449,17 @@
 
         // --- 5. CUSTOMER VIEW LOGIC ---
         function renderCustomerView() {
+            const storeOpen = isStoreCurrentlyOpen();
+            const closedBanner = document.getElementById('customer-closed-banner');
+            if (closedBanner) {
+                if (!storeOpen) {
+                    closedBanner.classList.remove('hidden');
+                    document.getElementById('closed-banner-detail').innerText = `เปิดรับออเดอร์เวลา ${state.settings.openTime || '07:00'} - ${state.settings.closeTime || '19:00'} น. (หากมีเหตุจำเป็นกรุณาติดต่อโทร ${state.settings.callCenter})`;
+                } else {
+                    closedBanner.classList.add('hidden');
+                }
+            }
+
             const bedSelect = document.getElementById('customer-bed-select');
             const placeholderOption = `<option value="" ${!state.currentBedId ? 'selected' : ''} disabled>-- กรุณาเลือกหอผู้ป่วย / ห้อง / เตียง --</option>`;
             bedSelect.innerHTML = placeholderOption + state.beds.map(b =>
@@ -1457,6 +1646,11 @@
         }
 
         function submitCustomerOrder() {
+            if (!isStoreCurrentlyOpen()) {
+                showToast(`ขณะนี้อยู่นอกเวลาทำการ (${state.settings.openTime || '07:00'} - ${state.settings.closeTime || '19:00'} น.) ไม่สามารถส่งออเดอร์ได้`);
+                return;
+            }
+
             const name = document.getElementById('chk-customer-name').value.trim();
             const phone = document.getElementById('chk-customer-phone').value.trim();
             const note = document.getElementById('chk-order-note').value.trim();
@@ -1467,6 +1661,13 @@
                 return;
             }
             if (state.cart.length === 0) return;
+
+            // Rate Limiting: Max 3 active orders per bed at the same time
+            const activeBedOrders = state.orders.filter(o => o.bedId === state.currentBedId && ['NEW', 'PREPARING', 'DELIVERING'].includes(o.status));
+            if (activeBedOrders.length >= 3) {
+                showToast('เตียงนี้มีรายการอาหารที่กำลังดำเนินการอยู่ 3 รายการแล้ว กรุณารอรับอาหารก่อนสั่งเพิ่ม');
+                return;
+            }
 
             const bedObj = state.beds.find(b => b.id === state.currentBedId) || state.beds[0];
             const total = state.cart.reduce((sum, i) => sum + (i.price * i.qty), 0);
@@ -1486,6 +1687,7 @@
                 total: total,
                 paymentMethod: payRadio ? payRadio.value : 'COD',
                 paymentStatus: 'UNPAID',
+                trayReturned: false,
                 status: 'NEW',
                 time: timeStr,
                 createdAt: Date.now()
@@ -1500,7 +1702,7 @@
         }
 
         function renderCustomerActiveOrders() {
-            const myOrders = state.orders.filter(o => o.bedId === state.currentBedId && o.status !== 'COMPLETED');
+            const myOrders = state.orders.filter(o => o.bedId === state.currentBedId && !['COMPLETED', 'CANCELLED'].includes(o.status));
             const container = document.getElementById('customer-active-orders');
             if (myOrders.length === 0) {
                 container.classList.add('hidden');
@@ -1562,16 +1764,20 @@
             const newOrders = state.orders.filter(o => o.status === 'NEW');
             const prepOrders = state.orders.filter(o => o.status === 'PREPARING');
             const delivOrders = state.orders.filter(o => o.status === 'DELIVERING');
+            const trayPendingOrders = state.orders.filter(o => o.status === 'COMPLETED' && !o.trayReturned);
             const compOrders = state.orders.filter(o => o.status === 'COMPLETED');
             const totalRev = compOrders.reduce((s, o) => s + o.total, 0);
 
             document.getElementById('kds-stat-new').innerText = newOrders.length;
             document.getElementById('kds-stat-prep').innerText = prepOrders.length;
             document.getElementById('kds-stat-deliver').innerText = delivOrders.length;
+            const trayStatEl = document.getElementById('kds-stat-tray');
+            if (trayStatEl) trayStatEl.innerText = trayPendingOrders.length;
             document.getElementById('kds-stat-revenue').innerText = `฿${totalRev}`;
 
             let list = state.orders;
-            if (state.kitchenFilter === 'ACTIVE') list = state.orders.filter(o => o.status !== 'COMPLETED');
+            if (state.kitchenFilter === 'ACTIVE') list = state.orders.filter(o => !['COMPLETED', 'CANCELLED'].includes(o.status));
+            else if (state.kitchenFilter === 'TRAY_PENDING') list = trayPendingOrders;
             else if (state.kitchenFilter !== 'ALL') list = state.orders.filter(o => o.status === state.kitchenFilter);
 
             const grid = document.getElementById('kitchen-orders-grid');
@@ -1585,8 +1791,11 @@
                     'NEW': { badge: 'bg-red-100 text-red-700', label: 'ออเดอร์ใหม่', border: 'border-red-300' },
                     'PREPARING': { badge: 'bg-amber-100 text-amber-800', label: 'กำลังปรุง/จัดถาด', border: 'border-amber-300' },
                     'DELIVERING': { badge: 'bg-purple-100 text-purple-800', label: 'กำลังนำส่ง', border: 'border-purple-300' },
-                    'COMPLETED': { badge: 'bg-emerald-100 text-emerald-800', label: 'ส่งสำเร็จ/รับเงินแล้ว', border: 'border-emerald-200' }
-                }[o.status];
+                    'COMPLETED': { badge: 'bg-emerald-100 text-emerald-800', label: 'ส่งสำเร็จ/รับเงินแล้ว', border: 'border-emerald-200' },
+                    'CANCELLED': { badge: 'bg-gray-200 text-gray-700', label: 'ยกเลิกบิลแล้ว', border: 'border-gray-300 opacity-75' }
+                }[o.status] || { badge: 'bg-gray-100 text-gray-700', label: o.status, border: 'border-gray-200' };
+
+                const displayPhone = maskPhonePDPA(o.customerPhone, o.status === 'COMPLETED' || o.status === 'CANCELLED');
 
                 return `
                     <div class="bg-white rounded-2xl p-4 shadow-sm border-2 ${statusConfig.border} flex flex-col justify-between space-y-3">
@@ -1601,7 +1810,7 @@
 
                             <div class="mt-2.5 bg-teal-50/70 p-2.5 rounded-xl border border-teal-100 text-xs space-y-1">
                                 <p class="font-bold text-teal-950 text-sm">${o.bedLabel}</p>
-                                <p class="text-gray-700"><strong>ผู้รับ:</strong> ${o.customerName} (${o.customerPhone})</p>
+                                <p class="text-gray-700"><strong>ผู้รับ:</strong> ${o.customerName} (${displayPhone})</p>
                                 <p class="text-gray-600"><strong>กลุ่ม:</strong> ${o.eaterType} ${o.allergy ? `<span class="text-red-600 font-bold">[แพ้: ${o.allergy}]</span>` : ''}</p>
                                 ${o.lastHandledBy ? `<p class="text-[11px] text-teal-700 pt-0.5"><i class="fa-solid fa-user-pen mr-1"></i>ผู้ดำเนินการล่าสุด: <strong>${o.lastHandledBy}</strong></p>` : ''}
                             </div>
@@ -1615,6 +1824,7 @@
                                 `).join('')}
                             </ul>
                             ${o.note ? `<p class="mt-2 text-xs bg-amber-50 text-amber-900 p-2 rounded-lg border border-amber-200"><strong>หมายเหตุ:</strong> ${o.note}</p>` : ''}
+                            ${o.status === 'CANCELLED' && o.cancelReason ? `<p class="mt-2 text-xs bg-red-50 text-red-800 p-2 rounded-lg border border-red-200"><strong>เหตุผลที่ยกเลิก:</strong> ${o.cancelReason}</p>` : ''}
                         </div>
 
                         <div class="pt-2.5 border-t space-y-2.5">
@@ -1625,15 +1835,17 @@
                                 <span class="font-extrabold text-lg text-gray-900">฿${o.total}</span>
                             </div>
 
-                            <!-- Thermal Print Buttons -->
-                            <div class="grid grid-cols-2 gap-1.5">
-                                <button onclick="printThermalSlip('${o.id}', 1)" class="py-1.5 px-2 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-xl text-xs font-semibold flex items-center justify-center gap-1">
-                                    <i class="fa-solid fa-print"></i> พิมพ์ 1 ใบ (แปะถาด)
-                                </button>
-                                <button onclick="printThermalSlip('${o.id}', 2)" class="py-1.5 px-2 bg-gray-800 hover:bg-gray-900 text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-1">
-                                    <i class="fa-solid fa-copy"></i> พิมพ์คู่ 2 ใบ (ครัว+ถาด)
-                                </button>
-                            </div>
+                            ${o.status !== 'CANCELLED' ? `
+                                <!-- Thermal Print Buttons -->
+                                <div class="grid grid-cols-2 gap-1.5">
+                                    <button onclick="printThermalSlip('${o.id}', 1)" class="py-1.5 px-2 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-xl text-xs font-semibold flex items-center justify-center gap-1">
+                                        <i class="fa-solid fa-print"></i> พิมพ์ 1 ใบ (แปะถาด)
+                                    </button>
+                                    <button onclick="printThermalSlip('${o.id}', 2)" class="py-1.5 px-2 bg-gray-800 hover:bg-gray-900 text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-1">
+                                        <i class="fa-solid fa-copy"></i> พิมพ์คู่ 2 ใบ (ครัว+ถาด)
+                                    </button>
+                                </div>
+                            ` : ''}
 
                             <!-- Workflow Status Action Buttons -->
                             <div class="grid grid-cols-1 gap-1.5">
@@ -1657,11 +1869,82 @@
                                         </button>
                                     </div>
                                 ` : ''}
+                                ${o.status === 'COMPLETED' ? `
+                                    <button onclick="toggleMelamineTrayReturned('${o.id}')" class="w-full py-2 rounded-xl text-xs font-bold border transition ${o.trayReturned ? 'bg-gray-100 text-gray-600 border-gray-200' : 'bg-orange-50 hover:bg-orange-100 text-orange-800 border-orange-300'}">
+                                        ${o.trayReturned ? '<i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i> เก็บภาชนะเมลามีนคืนเรียบร้อยแล้ว' : '<i class="fa-solid fa-utensils mr-1"></i> กดยืนยันเมื่อเก็บภาชนะเมลามีนคืนแล้ว'}
+                                    </button>
+                                ` : ''}
+                                ${['NEW', 'PREPARING', 'DELIVERING'].includes(o.status) ? `
+                                    <button onclick="openVoidOrderModal('${o.id}')" class="w-full py-1.5 text-red-500 hover:bg-red-50 rounded-xl text-xs font-semibold">
+                                        <i class="fa-solid fa-ban mr-1"></i> ยกเลิกบิลนี้ (Void Order)
+                                    </button>
+                                ` : ''}
                             </div>
                         </div>
                     </div>
                 `;
             }).join('');
+        }
+
+        function toggleMelamineTrayReturned(orderId) {
+            const order = state.orders.find(o => o.id === orderId);
+            if (!order) return;
+            order.trayReturned = !order.trayReturned;
+            const actorName = state.currentStaffUser ? state.currentStaffUser.name : 'เจ้าหน้าที่';
+            logStaffActivity('ติดตามภาชนะเมลามีน', `บิล #${orderId} (${order.bedLabel}) -> ${order.trayReturned ? 'เก็บภาชนะคืนแล้ว' : 'ยกเลิกสถานะเก็บคืน'}`);
+            saveState();
+            renderKitchenView();
+            showToast(order.trayReturned ? `บันทึกเก็บภาชนะเมลามีนบิล #${orderId} คืนแล้ว` : `เปลี่ยนสถานะเป็นรอเก็บภาชนะคืน`);
+        }
+
+        function openVoidOrderModal(orderId) {
+            const order = state.orders.find(o => o.id === orderId);
+            if (!order) return;
+            document.getElementById('void-order-id').value = orderId;
+            document.getElementById('void-order-subtitle').innerText = `บิล #${order.id} • ${order.bedLabel} (฿${order.total})`;
+            document.getElementById('void-reason-select').value = 'ผู้ป่วย/ญาติขอยกเลิกก่อนปรุง';
+            document.getElementById('void-reason-custom').value = '';
+            document.getElementById('void-reason-custom').classList.add('hidden');
+            document.getElementById('void-admin-pin').value = '';
+
+            const isAdmin = state.currentStaffUser && state.currentStaffUser.role === 'ADMIN';
+            document.getElementById('void-admin-pin-box').classList.toggle('hidden', isAdmin);
+            document.getElementById('modal-void-order').classList.remove('hidden');
+        }
+
+        async function confirmVoidOrder() {
+            const orderId = document.getElementById('void-order-id').value;
+            const order = state.orders.find(o => o.id === orderId);
+            if (!order) return;
+
+            const reasonSelect = document.getElementById('void-reason-select').value;
+            const reasonCustom = document.getElementById('void-reason-custom').value.trim();
+            const finalReason = reasonSelect === 'OTHER' ? (reasonCustom || 'ไม่ระบุเหตุผล') : reasonSelect;
+
+            const isAdmin = state.currentStaffUser && state.currentStaffUser.role === 'ADMIN';
+            if (!isAdmin) {
+                const enteredAdminPin = document.getElementById('void-admin-pin').value.trim();
+                const adminUsers = state.users.filter(u => u.role === 'ADMIN');
+                let approved = await verifyPinAgainstStored(enteredAdminPin, state.settings.staffPin || '1234');
+                for (let au of adminUsers) {
+                    if (await verifyPinAgainstStored(enteredAdminPin, au.pin)) approved = true;
+                }
+                if (!approved) {
+                    showToast('รหัส PIN ผู้ดูแลระบบ (Admin) ไม่ถูกต้อง ไม่สามารถยกเลิกบิลได้');
+                    return;
+                }
+            }
+
+            const actorName = state.currentStaffUser ? state.currentStaffUser.name : 'เจ้าหน้าที่';
+            order.status = 'CANCELLED';
+            order.cancelReason = finalReason;
+            order.lastHandledBy = actorName;
+
+            logStaffActivity('ยกเลิกบิล (Void Order)', `ยกเลิกบิล #${orderId} (${order.bedLabel}) ยอด ฿${order.total} เหตุผล: ${finalReason}`);
+            saveState();
+            document.getElementById('modal-void-order').classList.add('hidden');
+            renderKitchenView();
+            showToast(`ยกเลิกบิล #${orderId} และบันทึกประวัติเรียบร้อยแล้ว`);
         }
 
         function advanceOrderStatus(orderId, nextStatus) {
@@ -1686,6 +1969,7 @@
                 const actorName = state.currentStaffUser ? state.currentStaffUser.name : 'เจ้าหน้าที่';
                 order.status = 'COMPLETED';
                 order.paymentStatus = 'PAID';
+                order.trayReturned = false;
                 order.lastHandledBy = actorName;
                 order.completedBy = actorName;
 
@@ -1696,19 +1980,6 @@
                 closeDeliveryQRModal();
                 renderKitchenView();
                 showToast(`ปิดงานบิล #${orderId} โดย ${actorName} และบันทึกยอดเงินแล้ว!`);
-            }
-        }
-
-        function completeOrder(orderId) {
-            const order = state.orders.find(o => o.id === orderId);
-            if (order) {
-                order.status = 'COMPLETED';
-                order.paymentStatus = 'PAID';
-                saveState();
-                sendOrderToGoogleSheet(order);
-                closeDeliveryQRModal();
-                renderKitchenView();
-                showToast(`ปิดงานบิล #${orderId} และบันทึกยอดเงินเข้าบัญชีแล้ว!`);
             }
         }
 
@@ -1996,12 +2267,12 @@
             document.getElementById('rep-orders-table').innerHTML = state.orders.map(o => `
                 <tr>
                     <td class="p-3 font-medium">#${o.id}<br><span class="text-gray-400 text-[11px]">${o.time}</span></td>
-                    <td class="p-3">${o.bedLabel}<br><span class="text-gray-500 text-[11px]">${o.customerName}</span></td>
+                    <td class="p-3">${o.bedLabel}<br><span class="text-gray-500 text-[11px]">${o.customerName} (${maskPhonePDPA(o.customerPhone, true)})</span></td>
                     <td class="p-3">${o.items.map(i => `${i.name} x${i.qty}`).join(', ')}</td>
                     <td class="p-3">${o.paymentMethod === 'COD' ? 'เงินสด' : 'สแกน QR'}</td>
                     <td class="p-3 font-bold">฿${o.total}</td>
                     <td class="p-3">
-                        ${o.status === 'COMPLETED' ? '<span class="text-emerald-600 font-bold">ปิดบิลแล้ว</span>' : '<span class="text-amber-600">กำลังดำเนินการ</span>'}
+                        ${o.status === 'COMPLETED' ? '<span class="text-emerald-600 font-bold">ปิดบิลแล้ว</span>' : o.status === 'CANCELLED' ? '<span class="text-red-500 font-bold">ยกเลิกบิล</span>' : '<span class="text-amber-600">กำลังดำเนินการ</span>'}
                         ${o.lastHandledBy ? `<br><span class="text-[11px] text-gray-500">โดย: ${o.lastHandledBy}</span>` : ''}
                     </td>
                 </tr>
@@ -2023,7 +2294,10 @@
                             </span>
                         </td>
                         <td class="p-3 font-mono text-xs text-gray-400">••••</td>
-                        <td class="p-3 text-right">
+                        <td class="p-3 text-right whitespace-nowrap space-x-1">
+                            <button onclick="startEditStaffUser('${u.id}')" title="แก้ไขผู้ใช้งาน" class="text-amber-600 hover:bg-amber-50 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-amber-200">
+                                <i class="fa-solid fa-pen"></i> แก้ไข
+                            </button>
                             <button onclick="deleteStaffUser('${u.id}')" title="ลบบัญชีผู้ใช้" class="text-red-500 hover:bg-red-50 p-1.5 rounded-lg">
                                 <i class="fa-solid fa-trash"></i>
                             </button>
@@ -2035,60 +2309,160 @@
             const logsTable = document.getElementById('admin-logs-table');
             if (logsTable) {
                 logsTable.innerHTML = state.auditLogs.length === 0
-                    ? `<tr><td colspan="4" class="p-8 text-center text-gray-400">ยังไม่มีประวัติการทำงานบันทึกไว้</td></tr>`
-                    : state.auditLogs.map(log => `
+                    ? `<tr><td colspan="4" class="p-6 text-center text-gray-400">ยังไม่มีประวัติการทำงานในระบบ</td></tr>`
+                    : state.auditLogs.slice(0, 100).map(l => `
                         <tr class="hover:bg-gray-50">
-                            <td class="p-3 text-xs font-mono text-gray-500 whitespace-nowrap">${log.timestamp}</td>
-                            <td class="p-3 font-semibold text-teal-900 text-xs sm:text-sm">${log.actor}</td>
-                            <td class="p-3"><span class="px-2 py-0.5 rounded-md bg-gray-100 text-gray-800 text-xs font-semibold">${log.action}</span></td>
-                            <td class="p-3 text-xs text-gray-600">${log.detail}</td>
+                            <td class="p-3 font-mono text-xs text-gray-500 whitespace-nowrap">${l.timestamp}</td>
+                            <td class="p-3 font-semibold text-gray-800">${l.actor}</td>
+                            <td class="p-3"><span class="px-2 py-0.5 rounded-md bg-gray-100 text-gray-700 text-xs font-medium">${l.action}</span></td>
+                            <td class="p-3 text-gray-600">${l.detail}</td>
                         </tr>
                     `).join('');
             }
         }
 
-        function addStaffUser() {
+        function startEditStaffUser(id) {
+            const user = state.users.find(u => u.id === id);
+            if (!user) return;
+
+            document.getElementById('edit-user-id').value = user.id;
+            document.getElementById('new-user-name').value = user.name;
+            document.getElementById('new-user-username').value = user.username;
+            document.getElementById('new-user-pin').value = '';
+            document.getElementById('new-user-pin').placeholder = 'ใส่ PIN ใหม่ (เว้นว่างหากใช้รหัสเดิม)';
+            document.getElementById('new-user-role').value = user.role;
+
+            document.getElementById('user-form-title').innerHTML = `<i class="fa-solid fa-user-pen text-amber-600 mr-1"></i> แก้ไขข้อมูลผู้ใช้งาน: ${user.name}`;
+            document.getElementById('save-user-btn').innerHTML = `<i class="fa-solid fa-save mr-1"></i> บันทึกการแก้ไข`;
+            document.getElementById('save-user-btn').className = 'bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-xl px-6 py-2.5 text-sm shadow-xs transition';
+            document.getElementById('cancel-edit-user-btn').classList.remove('hidden');
+
+            document.getElementById('adm-sec-users').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function cancelEditStaffUser() {
+            document.getElementById('edit-user-id').value = '';
+            document.getElementById('new-user-name').value = '';
+            document.getElementById('new-user-username').value = '';
+            document.getElementById('new-user-pin').value = '';
+            document.getElementById('new-user-pin').placeholder = 'รหัส PIN ส่วนตัว (4-8 หลัก) *';
+            document.getElementById('new-user-role').value = 'KITCHEN';
+
+            document.getElementById('user-form-title').innerHTML = `<i class="fa-solid fa-user-plus text-teal-600 mr-1"></i> เพิ่มผู้ใช้งานระบบ (เจ้าหน้าที่โภชนาการ / ครัว / จัดส่ง)`;
+            document.getElementById('save-user-btn').innerHTML = `<i class="fa-solid fa-plus mr-1"></i> สร้างบัญชีผู้ใช้งาน`;
+            document.getElementById('save-user-btn').className = 'bg-teal-700 hover:bg-teal-800 text-white font-semibold rounded-xl px-6 py-2.5 text-sm shadow-xs transition';
+            document.getElementById('cancel-edit-user-btn').classList.add('hidden');
+        }
+        async function saveStaffUser() {
+            const editId = document.getElementById('edit-user-id').value;
             const name = document.getElementById('new-user-name').value.trim();
             const username = document.getElementById('new-user-username').value.trim().toLowerCase();
             const pin = document.getElementById('new-user-pin').value.trim();
             const role = document.getElementById('new-user-role').value;
 
-            if (!name || !username || !pin) {
-                showToast('กรุณากรอกชื่อเจ้าหน้าที่ Username และรหัส PIN ให้ครบ');
+            if (!name || !username) {
+                showToast('กรุณากรอกชื่อเจ้าหน้าที่และ Username ให้ครบ');
                 return;
             }
-            if (!/^\d{4,8}$/.test(pin)) {
-                showToast('รหัส PIN ต้องเป็นตัวเลข 4 ถึง 8 หลัก');
-                return;
-            }
-            if (state.users.some(u => u.username.toLowerCase() === username)) {
-                showToast(`ไม่สามารถสร้างซ้ำได้: Username "${username}" มีในระบบแล้ว`);
+            if (state.users.some(u => u.id !== editId && u.username.toLowerCase() === username)) {
+                showToast(`ไม่สามารถบันทึกซ้ำได้: Username "${username}" มีในระบบแล้ว`);
                 return;
             }
 
-            state.users.push({
-                id: 'U' + Date.now().toString().slice(-4),
-                name,
-                username,
-                pin,
-                role
-            });
+            if (editId) {
+                const existing = state.users.find(u => u.id === editId);
+                if (!existing) return;
 
-            document.getElementById('new-user-name').value = '';
-            document.getElementById('new-user-username').value = '';
-            document.getElementById('new-user-pin').value = '';
+                if (pin && !/^\d{4,8}$/.test(pin)) {
+                    showToast('รหัส PIN ใหม่ต้องเป็นตัวเลข 4 ถึง 8 หลัก');
+                    return;
+                }
+                if (existing.role === 'ADMIN' && role !== 'ADMIN' && state.users.filter(u => u.role === 'ADMIN').length <= 1) {
+                    showToast('ต้องมีผู้ดูแลระบบ (Admin) อย่างน้อย 1 บัญชี');
+                    return;
+                }
 
-            logStaffActivity('เพิ่มผู้ใช้งานระบบ', `สร้างบัญชี "${name}" (${username}) สิทธิ์ ${role}`);
+                existing.name = name;
+                existing.username = username;
+                if (pin) existing.pin = await hashPinSHA256(pin);
+                existing.role = role;
+
+                logStaffActivity('แก้ไขผู้ใช้งานระบบ', `แก้ไขบัญชี "${name}" (${username}) สิทธิ์ ${role}${pin ? ' และเปลี่ยน PIN (SHA-256)' : ''}`);
+                showToast(`บันทึกการแก้ไขบัญชี "${name}" เรียบร้อยแล้ว`);
+            } else {
+                if (!pin || !/^\d{4,8}$/.test(pin)) {
+                    showToast('กรุณากำหนดรหัส PIN เป็นตัวเลข 4 ถึง 8 หลัก');
+                    return;
+                }
+                const hashedPin = await hashPinSHA256(pin);
+                state.users.push({
+                    id: 'U' + Date.now().toString().slice(-4),
+                    name,
+                    username,
+                    pin: hashedPin,
+                    role
+                });
+                logStaffActivity('เพิ่มผู้ใช้งานระบบ', `สร้างบัญชี "${name}" (${username}) สิทธิ์ ${role}`);
+                showToast(`สร้างบัญชีผู้ใช้งาน "${name}" เรียบร้อยแล้ว`);
+            }
+
+            cancelEditStaffUser();
             saveState();
             renderAdminView();
-            showToast(`สร้างบัญชีผู้ใช้งาน "${name}" เรียบร้อยแล้ว`);
+        }
+        async function saveSettings() {
+            state.settings.hospitalName = document.getElementById('set-hospital-name').value.trim() || DEFAULT_SETTINGS.hospitalName;
+            state.settings.receiptHeader = document.getElementById('set-receipt-header').value.trim() || state.settings.hospitalName;
+            state.settings.receiptSubheader = document.getElementById('set-receipt-subheader').value.trim();
+            state.settings.callCenter = document.getElementById('set-call-center').value.trim() || '6565';
+            state.settings.promptpayId = document.getElementById('set-promptpay-id').value.trim() || DEFAULT_SETTINGS.promptpayId;
+            state.settings.openTime = document.getElementById('set-open-time').value || '07:00';
+            state.settings.closeTime = document.getElementById('set-close-time').value || '19:00';
+            state.settings.enforceHours = document.getElementById('set-enforce-hours').checked;
+            state.settings.serviceHours = `${state.settings.openTime} - ${state.settings.closeTime} น.`;
+
+            const newMasterPin = document.getElementById('set-staff-pin').value.trim();
+            if (newMasterPin) {
+                if (!/^\d{4,8}$/.test(newMasterPin)) {
+                    showToast('รหัส PIN หลักต้องเป็นตัวเลข 4 ถึง 8 หลัก');
+                    return;
+                }
+                state.settings.staffPin = await hashPinSHA256(newMasterPin);
+            }
+
+            state.settings.enableCOD = document.getElementById('set-pay-cod').checked;
+            state.settings.enableQR = document.getElementById('set-pay-qr').checked;
+            state.settings.firebaseDbUrl = document.getElementById('set-firebase-url').value.trim();
+            state.settings.gsheetWebhookUrl = document.getElementById('set-gsheet-webhook').value.trim();
+
+            logStaffActivity('บันทึกการตั้งค่าระบบ', 'อัปเดตข้อมูลหน่วยงาน / เวลาเปิด-ปิด / การชำระเงิน / หัวใบเสร็จ');
+            saveState();
+            applySettingsToUI();
+            renderCustomerView();
+            initFirebaseSync();
+            showToast('บันทึกการตั้งค่าระบบทั้งหมดเรียบร้อย');
+        }
+
+        function purgeOldPDPAData() {
+            const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
+            const now = Date.now();
+            let purgedCount = 0;
+
+            state.orders.forEach(o => {
+                if (o.createdAt && (now - o.createdAt > thirtyDaysMs) && o.customerName !== 'ปกปิดข้อมูล (PDPA)') {
+                    o.customerName = 'ปกปิดข้อมูล (PDPA)';
+                    o.customerPhone = '000-000-0000';
+                    purgedCount++;
+                }
+            });
+
+            logStaffActivity('ล้างข้อมูลส่วนบุคคล (PDPA)', `ปกปิดชื่อและเบอร์โทรผู้ป่วยเก่าเกิน 30 วัน จำนวน ${purgedCount} รายการ`);
+            saveState();
+            renderAdminView();
+            showToast(`ดำเนินการตามมาตรฐาน PDPA เรียบร้อย (ปกปิดข้อมูลเก่า ${purgedCount} รายการ)`);
         }
 
         function deleteStaffUser(id) {
-            if (state.users.length <= 1) {
-                showToast('ต้องมีผู้ใช้งานในระบบอย่างน้อย 1 บัญชี');
-                return;
-            }
             const target = state.users.find(u => u.id === id);
             if (target && target.role === 'ADMIN' && state.users.filter(u => u.role === 'ADMIN').length <= 1) {
                 showToast('ต้องมีผู้ดูแลระบบ (Admin) อย่างน้อย 1 บัญชี');
