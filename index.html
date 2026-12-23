@@ -179,28 +179,28 @@
                 </button>
             </div>
 
-            <!-- KDS Summary Cards -->
+            <!-- KDS Summary Cards (Clickable Filter Cards) -->
             <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
-                <div class="bg-white p-3.5 rounded-2xl border border-red-100 shadow-xs">
-                    <p class="text-xs text-gray-500">ออเดอร์เข้าใหม่</p>
+                <button type="button" onclick="setKitchenFilter('NEW')" class="text-left bg-white p-3.5 rounded-2xl border border-red-100 hover:border-red-400 hover:shadow-md active:scale-[0.98] transition cursor-pointer shadow-xs">
+                    <p class="text-xs text-gray-500 flex items-center justify-between">ออเดอร์เข้าใหม่ <i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-red-400"></i></p>
                     <p id="kds-stat-new" class="text-2xl font-extrabold text-red-600 mt-0.5">0</p>
-                </div>
-                <div class="bg-white p-3.5 rounded-2xl border border-amber-100 shadow-xs">
-                    <p class="text-xs text-gray-500">กำลังปรุง / จัดถาด</p>
+                </button>
+                <button type="button" onclick="setKitchenFilter('PREPARING')" class="text-left bg-white p-3.5 rounded-2xl border border-amber-100 hover:border-amber-400 hover:shadow-md active:scale-[0.98] transition cursor-pointer shadow-xs">
+                    <p class="text-xs text-gray-500 flex items-center justify-between">กำลังปรุง / จัดถาด <i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-amber-400"></i></p>
                     <p id="kds-stat-prep" class="text-2xl font-extrabold text-amber-600 mt-0.5">0</p>
-                </div>
-                <div class="bg-white p-3.5 rounded-2xl border border-purple-100 shadow-xs">
-                    <p class="text-xs text-gray-500">กำลังนำส่งหอผู้ป่วย</p>
+                </button>
+                <button type="button" onclick="setKitchenFilter('DELIVERING')" class="text-left bg-white p-3.5 rounded-2xl border border-purple-100 hover:border-purple-400 hover:shadow-md active:scale-[0.98] transition cursor-pointer shadow-xs">
+                    <p class="text-xs text-gray-500 flex items-center justify-between">กำลังนำส่งหอผู้ป่วย <i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-purple-400"></i></p>
                     <p id="kds-stat-deliver" class="text-2xl font-extrabold text-purple-600 mt-0.5">0</p>
-                </div>
-                <div class="bg-white p-3.5 rounded-2xl border border-orange-100 shadow-xs">
-                    <p class="text-xs text-gray-500">รอเก็บถาดเมลามีนคืน</p>
+                </button>
+                <button type="button" onclick="setKitchenFilter('TRAY_PENDING')" class="text-left bg-white p-3.5 rounded-2xl border border-orange-100 hover:border-orange-400 hover:shadow-md active:scale-[0.98] transition cursor-pointer shadow-xs">
+                    <p class="text-xs text-gray-500 flex items-center justify-between">รอเก็บถาดเมลามีนคืน <i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-orange-400"></i></p>
                     <p id="kds-stat-tray" class="text-2xl font-extrabold text-orange-600 mt-0.5">0</p>
-                </div>
-                <div class="col-span-2 sm:col-span-1 bg-white p-3.5 rounded-2xl border border-emerald-100 shadow-xs">
-                    <p class="text-xs text-gray-500">ยอดขายปิดบิลแล้ว</p>
+                </button>
+                <button type="button" onclick="setKitchenFilter('COMPLETED')" class="col-span-2 sm:col-span-1 text-left bg-white p-3.5 rounded-2xl border border-emerald-100 hover:border-emerald-400 hover:shadow-md active:scale-[0.98] transition cursor-pointer shadow-xs">
+                    <p class="text-xs text-gray-500 flex items-center justify-between">ยอดขายปิดบิลแล้ว <i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-emerald-500"></i></p>
                     <p id="kds-stat-revenue" class="text-2xl font-extrabold text-emerald-700 mt-0.5">฿0</p>
-                </div>
+                </button>
             </div>
 
             <!-- KDS Filter Buttons -->
