@@ -49,7 +49,7 @@
 </head>
 <body class="text-gray-800 antialiased selection:bg-teal-600 selection:text-white">
 
-    <!-- Top Navigation Bar (Staff & Demo Mode Switcher - Hidden when Customer scans QR) -->
+    <!-- Top Navigation Bar -->
     <header id="main-header" class="bg-teal-800 text-white shadow-md sticky top-0 z-40">
         <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2.5">
@@ -212,28 +212,6 @@
                 <button id="kfilter-TRAY_PENDING" onclick="setKitchenFilter('TRAY_PENDING')" class="kfilter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-orange-700 border border-orange-200">รอเก็บถาดเมลามีนคืน</button>
                 <button id="kfilter-COMPLETED" onclick="setKitchenFilter('COMPLETED')" class="kfilter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-gray-600 border">ส่งสำเร็จแล้ว</button>
                 <button id="kfilter-CANCELLED" onclick="setKitchenFilter('CANCELLED')" class="kfilter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-gray-500 border">บิลที่ยกเลิก</button>
-            </div>
-                <div class="bg-white p-3.5 rounded-2xl border border-amber-100 shadow-xs">
-                    <p class="text-xs text-gray-500">กำลังปรุง / จัดถาด</p>
-                    <p id="kds-stat-prep" class="text-2xl font-extrabold text-amber-600 mt-0.5">0</p>
-                </div>
-                <div class="bg-white p-3.5 rounded-2xl border border-purple-100 shadow-xs">
-                    <p class="text-xs text-gray-500">กำลังนำส่งหอผู้ป่วย</p>
-                    <p id="kds-stat-deliver" class="text-2xl font-extrabold text-purple-600 mt-0.5">0</p>
-                </div>
-                <div class="bg-white p-3.5 rounded-2xl border border-emerald-100 shadow-xs">
-                    <p class="text-xs text-gray-500">ยอดขายปิดบิลแล้ว</p>
-                    <p id="kds-stat-revenue" class="text-2xl font-extrabold text-emerald-700 mt-0.5">฿0</p>
-                </div>
-            </div>
-
-            <!-- KDS Filter Buttons -->
-            <div class="flex items-center gap-2 overflow-x-auto pb-1">
-                <button id="kfilter-ACTIVE" onclick="setKitchenFilter('ACTIVE')" class="kfilter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-teal-700 text-white shadow-sm">งานที่กำลังดำเนินการ</button>
-                <button id="kfilter-NEW" onclick="setKitchenFilter('NEW')" class="kfilter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-gray-600 border">ออเดอร์ใหม่</button>
-                <button id="kfilter-PREPARING" onclick="setKitchenFilter('PREPARING')" class="kfilter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-gray-600 border">กำลังปรุง</button>
-                <button id="kfilter-DELIVERING" onclick="setKitchenFilter('DELIVERING')" class="kfilter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-gray-600 border">กำลังนำส่ง</button>
-                <button id="kfilter-COMPLETED" onclick="setKitchenFilter('COMPLETED')" class="kfilter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-gray-600 border">ส่งสำเร็จแล้ว</button>
             </div>
 
             <!-- Orders Grid -->
@@ -565,6 +543,34 @@
                         รีเซ็ตข้อมูลตัวอย่างเริ่มต้น
                     </button>
                 </div>
+
+                <!-- Database Auto-Backup & Restore Section -->
+                <div class="pt-4 border-t space-y-3 text-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h4 class="font-bold text-gray-900 flex items-center gap-2">
+                                <i class="fa-solid fa-database text-emerald-600"></i> ระบบสำรองและกู้คืนฐานข้อมูล (Auto-Backup & Restore)
+                            </h4>
+                            <p id="last-backup-status" class="text-xs text-gray-500 mt-0.5">สถานะสำรองอัตโนมัติ: กำลังตรวจสอบ...</p>
+                        </div>
+                        <label class="flex items-center gap-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200 cursor-pointer">
+                            <input type="checkbox" id="set-auto-backup-gdrive" checked class="w-4 h-4 text-emerald-600 rounded">
+                            <span>ส่งสำรองเข้า Google Drive อัตโนมัติเมื่อปิดบิล</span>
+                        </label>
+                    </div>
+                    <div class="flex flex-wrap gap-2.5">
+                        <button onclick="exportFullDatabaseBackup(false)" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs sm:text-sm shadow-xs">
+                            <i class="fa-solid fa-download mr-1"></i> ดาวน์โหลดไฟล์สำรองข้อมูล (.JSON)
+                        </button>
+                        <button onclick="triggerCloudDriveAutoBackup(true)" class="px-4 py-2 bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 font-bold rounded-xl text-xs sm:text-sm">
+                            <i class="fa-brands fa-google-drive mr-1"></i> ส่งสำรองเข้า Google Drive ทันที
+                        </button>
+                        <label class="cursor-pointer px-4 py-2 bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 font-bold rounded-xl text-xs sm:text-sm inline-flex items-center">
+                            <i class="fa-solid fa-upload mr-1"></i> กู้คืนข้อมูลจากไฟล์สำรอง (.JSON)
+                            <input type="file" accept=".json" onchange="importFullDatabaseBackup(event)" class="hidden">
+                        </label>
+                    </div>
+                </div>
             </div>
         </section>
     </main>
@@ -811,6 +817,7 @@
             staffPin: '1234',
             enableCOD: true,
             enableQR: true,
+            autoBackupGDrive: true,
             firebaseDbUrl: 'https://rama-room-service-default-rtdb.asia-southeast1.firebasedatabase.app',
             gsheetWebhookUrl: 'https://script.google.com/macros/s/AKfycbzJ-3LLhFMVXkDMxo_II-wf_t5bQVRo2MGWw1DYeUVKYzt3r-WVRUkZ63DRHjuuFDU7qA/exec'
         };
@@ -1023,7 +1030,7 @@
             }
         }
 
-        function saveState(syncToCloud = true) {
+        function saveState(syncToCloud = true, syncKeys = null) {
             localStorage.setItem('rama_pos_settings', JSON.stringify(state.settings));
             localStorage.setItem('rama_pos_beds', JSON.stringify(state.beds));
             localStorage.setItem('rama_pos_menu', JSON.stringify(state.menu));
@@ -1033,15 +1040,23 @@
             updateKitchenBadge();
 
             if (syncToCloud && firebaseDb && state.isCloudConnected) {
-                firebaseDb.ref('rama_pos_data').set({
-                    settings: state.settings,
-                    beds: state.beds,
-                    menu: state.menu,
-                    orders: state.orders,
-                    users: state.users,
-                    auditLogs: state.auditLogs,
-                    updatedAt: Date.now()
-                }).catch(err => console.error('Firebase sync error:', err));
+                const payload = {};
+                const allKeys = syncKeys || ['settings', 'beds', 'menu', 'orders', 'users', 'auditLogs'];
+                allKeys.forEach(k => {
+                    if (state[k] !== undefined) payload[k] = state[k];
+                });
+                payload.updatedAt = Date.now();
+
+                firebaseDb.ref('rama_pos_data').update(payload).catch(err => {
+                    console.warn('Firebase sync warning:', err.message || err);
+                    if (String(err).includes('PERMISSION_DENIED')) {
+                        const badge = document.getElementById('cloud-sync-badge');
+                        if (badge) {
+                            badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-red-500/20 text-red-200 border border-red-400/40 font-medium';
+                            badge.innerHTML = '<i class="fa-solid fa-lock mr-1"></i>Firebase ล็อกสิทธิ์เขียน (ตรวจสอบ Rules)';
+                        }
+                    }
+                });
             }
         }
 
@@ -1195,6 +1210,7 @@
             await migratePlaintextPinsToHash();
             applySettingsToUI();
             initFirebaseSync();
+            runDailyLocalAutoBackup();
             renderCustomerView();
             renderKitchenView();
             renderAdminView();
@@ -1227,8 +1243,11 @@
             document.getElementById('set-staff-pin').value = '';
             document.getElementById('set-pay-cod').checked = state.settings.enableCOD;
             document.getElementById('set-pay-qr').checked = state.settings.enableQR;
+            const autoBkEl = document.getElementById('set-auto-backup-gdrive');
+            if (autoBkEl) autoBkEl.checked = state.settings.autoBackupGDrive !== false;
             document.getElementById('set-firebase-url').value = state.settings.firebaseDbUrl || '';
             document.getElementById('set-gsheet-webhook').value = state.settings.gsheetWebhookUrl || '';
+            updateBackupStatusUI();
         }
 
         // --- 4. ROLE & ACCESS CONTROL ---
@@ -1244,12 +1263,6 @@
                 loginBtn.classList.remove('hidden');
             }
             switchRole('customer');
-        }
-
-        function simulateRealCustomerScan() {
-            enableCustomerLockedMode();
-            openSafetyModal();
-            showToast('จำลองการสแกน QR ของผู้ป่วย: ซ่อนแถบเมนูครัวแล้ว');
         }
 
         function switchRole(role) {
@@ -1384,6 +1397,7 @@
             }
             document.getElementById('modal-staff-pin').classList.add('hidden');
         }
+
         async function verifyStaffPin() {
             if (checkPinLockoutStatus()) return;
 
@@ -1689,7 +1703,6 @@
             }
             if (state.cart.length === 0) return;
 
-            // Rate Limiting: Max 3 active orders per bed at the same time
             const activeBedOrders = state.orders.filter(o => o.bedId === state.currentBedId && ['NEW', 'PREPARING', 'DELIVERING'].includes(o.status));
             if (activeBedOrders.length >= 3) {
                 showToast('เตียงนี้มีรายการอาหารที่กำลังดำเนินการอยู่ 3 รายการแล้ว กรุณารอรับอาหารก่อนสั่งเพิ่ม');
@@ -1863,7 +1876,6 @@
                             </div>
 
                             ${o.status !== 'CANCELLED' ? `
-                                <!-- Thermal Print Buttons -->
                                 <div class="grid grid-cols-2 gap-1.5">
                                     <button onclick="printThermalSlip('${o.id}', 1)" class="py-1.5 px-2 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-xl text-xs font-semibold flex items-center justify-center gap-1">
                                         <i class="fa-solid fa-print"></i> พิมพ์ 1 ใบ (แปะถาด)
@@ -1874,7 +1886,6 @@
                                 </div>
                             ` : ''}
 
-                            <!-- Workflow Status Action Buttons -->
                             <div class="grid grid-cols-1 gap-1.5">
                                 ${o.status === 'NEW' ? `
                                     <button onclick="advanceOrderStatus('${o.id}', 'PREPARING')" class="w-full py-2.5 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl text-sm shadow-xs">
@@ -1917,7 +1928,6 @@
             const order = state.orders.find(o => o.id === orderId);
             if (!order) return;
             order.trayReturned = !order.trayReturned;
-            const actorName = state.currentStaffUser ? state.currentStaffUser.name : 'เจ้าหน้าที่';
             logStaffActivity('ติดตามภาชนะเมลามีน', `บิล #${orderId} (${order.bedLabel}) -> ${order.trayReturned ? 'เก็บภาชนะคืนแล้ว' : 'ยกเลิกสถานะเก็บคืน'}`);
             saveState();
             renderKitchenView();
@@ -2004,6 +2014,9 @@
 
                 saveState();
                 sendOrderToGoogleSheet(order);
+                if (state.settings.autoBackupGDrive !== false) {
+                    triggerCloudDriveAutoBackup(false);
+                }
                 closeDeliveryQRModal();
                 renderKitchenView();
                 showToast(`ปิดงานบิล #${orderId} โดย ${actorName} และบันทึกยอดเงินแล้ว!`);
@@ -2380,6 +2393,7 @@
             document.getElementById('save-user-btn').className = 'bg-teal-700 hover:bg-teal-800 text-white font-semibold rounded-xl px-6 py-2.5 text-sm shadow-xs transition';
             document.getElementById('cancel-edit-user-btn').classList.add('hidden');
         }
+
         async function saveStaffUser() {
             const editId = document.getElementById('edit-user-id').value;
             const name = document.getElementById('new-user-name').value.trim();
@@ -2437,6 +2451,7 @@
             saveState();
             renderAdminView();
         }
+
         async function saveSettings() {
             state.settings.hospitalName = document.getElementById('set-hospital-name').value.trim() || DEFAULT_SETTINGS.hospitalName;
             state.settings.receiptHeader = document.getElementById('set-receipt-header').value.trim() || state.settings.hospitalName;
@@ -2459,6 +2474,8 @@
 
             state.settings.enableCOD = document.getElementById('set-pay-cod').checked;
             state.settings.enableQR = document.getElementById('set-pay-qr').checked;
+            const autoBkEl = document.getElementById('set-auto-backup-gdrive');
+            if (autoBkEl) state.settings.autoBackupGDrive = autoBkEl.checked;
             state.settings.firebaseDbUrl = document.getElementById('set-firebase-url').value.trim();
             state.settings.gsheetWebhookUrl = document.getElementById('set-gsheet-webhook').value.trim();
 
@@ -2468,6 +2485,131 @@
             renderCustomerView();
             initFirebaseSync();
             showToast('บันทึกการตั้งค่าระบบทั้งหมดเรียบร้อย');
+        }
+
+        // --- DATABASE AUTO-BACKUP & RESTORE ---
+        function buildFullBackupObject() {
+            return {
+                app: 'Rama_RoomService_POS',
+                version: '2.0',
+                exportedAt: new Date().toISOString(),
+                exportedAtThai: new Date().toLocaleString('th-TH'),
+                data: {
+                    settings: state.settings,
+                    beds: state.beds,
+                    menu: state.menu,
+                    orders: state.orders,
+                    users: state.users,
+                    auditLogs: state.auditLogs
+                }
+            };
+        }
+
+        function updateBackupStatusUI() {
+            const statusEl = document.getElementById('last-backup-status');
+            if (!statusEl) return;
+            const lastLocal = localStorage.getItem('rama_pos_last_auto_backup_time') || 'ยังไม่มีประวัติ';
+            const lastCloud = localStorage.getItem('rama_pos_last_cloud_backup_time') || 'ยังไม่เคยส่งขึ้น Drive';
+            statusEl.innerText = `สำรองอัตโนมัติในเครื่องล่าสุด: ${lastLocal} • สำรองขึ้น Google Drive ล่าสุด: ${lastCloud}`;
+        }
+
+        function runDailyLocalAutoBackup() {
+            const todayKey = new Date().toISOString().slice(0, 10);
+            const lastBackupDate = localStorage.getItem('rama_pos_last_auto_backup_date');
+            if (lastBackupDate !== todayKey) {
+                const snapshot = buildFullBackupObject();
+                localStorage.setItem('rama_pos_daily_snapshot_' + todayKey, JSON.stringify(snapshot));
+                localStorage.setItem('rama_pos_last_auto_backup_date', todayKey);
+                localStorage.setItem('rama_pos_last_auto_backup_time', new Date().toLocaleString('th-TH'));
+            }
+            updateBackupStatusUI();
+        }
+
+        function exportFullDatabaseBackup(isSilent = false) {
+            const backupObj = buildFullBackupObject();
+            const jsonStr = JSON.stringify(backupObj, null, 2);
+            const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Rama_POS_FullBackup_${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+
+            if (!isSilent) {
+                logStaffActivity('สำรองฐานข้อมูล (Export JSON)', 'ดาวน์โหลดไฟล์สำรองข้อมูลทั้งระบบ (.JSON)');
+                saveState();
+                showToast('ดาวน์โหลดไฟล์สำรองฐานข้อมูล (.JSON) เรียบร้อยแล้ว');
+            }
+        }
+
+        function triggerCloudDriveAutoBackup(manualTrigger = false) {
+            const webhookUrl = (state.settings.gsheetWebhookUrl || '').trim();
+            if (!webhookUrl) {
+                if (manualTrigger) showToast('กรุณาใส่ Google Apps Script Webhook URL ในช่องด้านบนก่อนครับ');
+                return;
+            }
+
+            const backupObj = buildFullBackupObject();
+            const payload = {
+                action: 'AUTO_BACKUP_GDRIVE',
+                fileName: `Rama_POS_AutoBackup_${new Date().toISOString().slice(0, 10)}.json`,
+                backupJson: JSON.stringify(backupObj)
+            };
+
+            fetch(webhookUrl, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            }).then(() => {
+                localStorage.setItem('rama_pos_last_cloud_backup_time', new Date().toLocaleString('th-TH'));
+                updateBackupStatusUI();
+                if (manualTrigger) {
+                    logStaffActivity('สำรองขึ้น Google Drive', 'ส่งไฟล์สำรองฐานข้อมูลขึ้น Google Drive ด้วยตนเอง');
+                    saveState();
+                    showToast('ส่งไฟล์สำรองฐานข้อมูลเข้า Google Drive เรียบร้อยแล้ว!');
+                }
+            }).catch(err => {
+                console.error('Auto backup to Google Drive error:', err);
+                if (manualTrigger) showToast('เกิดข้อผิดพลาดในการส่งข้อมูลขึ้น Google Drive');
+            });
+        }
+
+        function importFullDatabaseBackup(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (!parsed || !parsed.data || !parsed.data.menu || !parsed.data.beds) {
+                        showToast('รูปแบบไฟล์สำรองไม่ถูกต้อง กรุณาเลือกไฟล์ .JSON ของระบบ POS');
+                        return;
+                    }
+
+                    if (parsed.data.settings) state.settings = { ...DEFAULT_SETTINGS, ...parsed.data.settings };
+                    if (parsed.data.beds) state.beds = parsed.data.beds;
+                    if (parsed.data.menu) state.menu = parsed.data.menu;
+                    if (parsed.data.orders) state.orders = parsed.data.orders;
+                    if (parsed.data.users) state.users = parsed.data.users;
+                    if (parsed.data.auditLogs) state.auditLogs = parsed.data.auditLogs;
+
+                    logStaffActivity('กู้คืนฐานข้อมูล (Restore)', `กู้คืนข้อมูลจากไฟล์ ${file.name} (สำรองเมื่อ ${parsed.exportedAtThai || '-'})`);
+                    saveState(true);
+                    applySettingsToUI();
+                    renderCustomerView();
+                    renderKitchenView();
+                    renderAdminView();
+                    showToast('กู้คืนข้อมูลทั้งระบบเรียบร้อยแล้ว!');
+                } catch (err) {
+                    console.error('Restore error:', err);
+                    showToast('ไม่สามารถอ่านไฟล์สำรองได้ ไฟล์อาจเสียหาย');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
         }
 
         function purgeOldPDPAData() {
@@ -2641,7 +2783,6 @@
                 return;
             }
 
-            // Prevent duplicate menu names
             const normalizedName = name.replace(/\s+/g, ' ').toLowerCase();
             const isDuplicateMenu = state.menu.some(m =>
                 m.id !== editId && m.name.trim().replace(/\s+/g, ' ').toLowerCase() === normalizedName
@@ -2715,7 +2856,6 @@
                 return;
             }
 
-            // Prevent duplicate ward + room + bed
             const norm = (str) => str.replace(/\s+/g, '').toLowerCase();
             const isDuplicateBed = state.beds.some(b =>
                 norm(b.ward) === norm(ward) &&
@@ -2782,26 +2922,6 @@
                 new QRCode(document.getElementById('print-tent-qr'), { text: qrUrl, width: 140, height: 140 });
             }
             setTimeout(() => window.print(), 250);
-        }
-
-        function saveSettings() {
-            state.settings.hospitalName = document.getElementById('set-hospital-name').value.trim() || DEFAULT_SETTINGS.hospitalName;
-            state.settings.receiptHeader = document.getElementById('set-receipt-header').value.trim() || state.settings.hospitalName;
-            state.settings.receiptSubheader = document.getElementById('set-receipt-subheader').value.trim();
-            state.settings.callCenter = document.getElementById('set-call-center').value.trim() || '6565';
-            state.settings.promptpayId = document.getElementById('set-promptpay-id').value.trim() || DEFAULT_SETTINGS.promptpayId;
-            state.settings.serviceHours = document.getElementById('set-service-hours').value.trim();
-            state.settings.staffPin = document.getElementById('set-staff-pin').value.trim() || '1234';
-            state.settings.enableCOD = document.getElementById('set-pay-cod').checked;
-            state.settings.enableQR = document.getElementById('set-pay-qr').checked;
-            state.settings.firebaseDbUrl = document.getElementById('set-firebase-url').value.trim();
-            state.settings.gsheetWebhookUrl = document.getElementById('set-gsheet-webhook').value.trim();
-
-            logStaffActivity('บันทึกการตั้งค่าระบบ', 'อัปเดตข้อมูลหน่วยงาน / การชำระเงิน / หัวใบเสร็จ');
-            saveState();
-            applySettingsToUI();
-            initFirebaseSync();
-            showToast('บันทึกการตั้งค่าระบบทั้งหมดเรียบร้อย');
         }
 
         function resetDemoData() {
