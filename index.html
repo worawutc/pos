@@ -147,7 +147,7 @@
 
             <!-- Customer Footer -->
             <div class="pt-6 pb-4 text-center text-xs text-gray-400 space-y-2">
-                <p>ภาชนะเมลามีนสำหรับบริการอาหารญาติ/ผู้ป่วย • สอบถามโทร <strong id="footer-call-center" class="text-gray-600">6565</strong></p>
+                <p>บริการอาหารญาติ/ผู้ป่วย ห้องพิเศษรวม • สอบถามโทร <strong id="footer-call-center" class="text-gray-600">6565</strong></p>
             </div>
 
             <!-- Floating Cart Summary Bar -->
@@ -172,7 +172,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                     <h2 class="font-bold text-lg sm:text-xl text-gray-900">หน้าจอรับออเดอร์ห้องครัว & จัดส่ง (Kitchen KDS)</h2>
-                    <p class="text-xs text-gray-500">จัดชุดอาหารใส่ภาชนะเมลามีน พิมพ์ใบปะหน้า 80mm และติดตามการชำระเงินปลายทาง</p>
+                    <p class="text-xs text-gray-500">จัดชุดอาหาร พิมพ์ใบปะหน้า 80mm และติดตามการชำระเงินปลายทาง</p>
                 </div>
                 <button onclick="logoutStaffMode()" class="px-3.5 py-2 bg-gray-200 hover:bg-gray-300 text-gray-800 rounded-xl text-xs font-bold">
                     <i class="fa-solid fa-lock mr-1"></i> ล็อกหน้าจอเจ้าหน้าที่
@@ -180,24 +180,20 @@
             </div>
 
             <!-- KDS Summary Cards (Clickable Filter Cards) -->
-            <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <button type="button" onclick="setKitchenFilter('NEW')" class="text-left bg-white p-3.5 rounded-2xl border border-red-100 hover:border-red-400 hover:shadow-md active:scale-[0.98] transition cursor-pointer shadow-xs">
                     <p class="text-xs text-gray-500 flex items-center justify-between">ออเดอร์เข้าใหม่ <i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-red-400"></i></p>
                     <p id="kds-stat-new" class="text-2xl font-extrabold text-red-600 mt-0.5">0</p>
                 </button>
                 <button type="button" onclick="setKitchenFilter('PREPARING')" class="text-left bg-white p-3.5 rounded-2xl border border-amber-100 hover:border-amber-400 hover:shadow-md active:scale-[0.98] transition cursor-pointer shadow-xs">
-                    <p class="text-xs text-gray-500 flex items-center justify-between">กำลังปรุง / จัดถาด <i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-amber-400"></i></p>
+                    <p class="text-xs text-gray-500 flex items-center justify-between">กำลังปรุง / จัดชุด <i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-amber-400"></i></p>
                     <p id="kds-stat-prep" class="text-2xl font-extrabold text-amber-600 mt-0.5">0</p>
                 </button>
                 <button type="button" onclick="setKitchenFilter('DELIVERING')" class="text-left bg-white p-3.5 rounded-2xl border border-purple-100 hover:border-purple-400 hover:shadow-md active:scale-[0.98] transition cursor-pointer shadow-xs">
                     <p class="text-xs text-gray-500 flex items-center justify-between">กำลังนำส่งหอผู้ป่วย <i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-purple-400"></i></p>
                     <p id="kds-stat-deliver" class="text-2xl font-extrabold text-purple-600 mt-0.5">0</p>
                 </button>
-                <button type="button" onclick="setKitchenFilter('TRAY_PENDING')" class="text-left bg-white p-3.5 rounded-2xl border border-orange-100 hover:border-orange-400 hover:shadow-md active:scale-[0.98] transition cursor-pointer shadow-xs">
-                    <p class="text-xs text-gray-500 flex items-center justify-between">รอเก็บถาดเมลามีนคืน <i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-orange-400"></i></p>
-                    <p id="kds-stat-tray" class="text-2xl font-extrabold text-orange-600 mt-0.5">0</p>
-                </button>
-                <button type="button" onclick="setKitchenFilter('COMPLETED')" class="col-span-2 sm:col-span-1 text-left bg-white p-3.5 rounded-2xl border border-emerald-100 hover:border-emerald-400 hover:shadow-md active:scale-[0.98] transition cursor-pointer shadow-xs">
+                <button type="button" onclick="setKitchenFilter('COMPLETED')" class="text-left bg-white p-3.5 rounded-2xl border border-emerald-100 hover:border-emerald-400 hover:shadow-md active:scale-[0.98] transition cursor-pointer shadow-xs">
                     <p class="text-xs text-gray-500 flex items-center justify-between">ยอดขายปิดบิลแล้ว <i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-emerald-500"></i></p>
                     <p id="kds-stat-revenue" class="text-2xl font-extrabold text-emerald-700 mt-0.5">฿0</p>
                 </button>
@@ -209,7 +205,6 @@
                 <button id="kfilter-NEW" onclick="setKitchenFilter('NEW')" class="kfilter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-gray-600 border">ออเดอร์ใหม่</button>
                 <button id="kfilter-PREPARING" onclick="setKitchenFilter('PREPARING')" class="kfilter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-gray-600 border">กำลังปรุง</button>
                 <button id="kfilter-DELIVERING" onclick="setKitchenFilter('DELIVERING')" class="kfilter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-gray-600 border">กำลังนำส่ง</button>
-                <button id="kfilter-TRAY_PENDING" onclick="setKitchenFilter('TRAY_PENDING')" class="kfilter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-orange-700 border border-orange-200">รอเก็บถาดเมลามีนคืน</button>
                 <button id="kfilter-COMPLETED" onclick="setKitchenFilter('COMPLETED')" class="kfilter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-gray-600 border">ส่งสำเร็จแล้ว</button>
                 <button id="kfilter-CANCELLED" onclick="setKitchenFilter('CANCELLED')" class="kfilter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-gray-500 border">บิลที่ยกเลิก</button>
             </div>
@@ -1145,6 +1140,7 @@
                 saveState(false);
                 applySettingsToUI();
                 renderCustomerView();
+                refreshSafetyModalBeds();
                 renderKitchenView();
                 renderAdminView();
             }, (error) => {
@@ -1596,15 +1592,22 @@
         }
 
         function openSafetyModal(lockBedSelection = false) {
+            refreshSafetyModalBeds(lockBedSelection);
+            document.getElementById('modal-safety').classList.remove('hidden');
+        }
+
+        function refreshSafetyModalBeds(lockBedSelection = false) {
             const modalBedSelect = document.getElementById('modal-bed-select');
             if (modalBedSelect) {
-                const placeholder = `<option value="" ${!state.currentBedId ? 'selected' : ''} disabled>-- กรุณาเลือกหอผู้ป่วย / ห้อง / เตียง --</option>`;
+                const currentSelected = modalBedSelect.value || state.currentBedId;
+                const placeholder = `<option value="" ${!currentSelected ? 'selected' : ''} disabled>-- กรุณาเลือกหอผู้ป่วย / ห้อง / เตียง --</option>`;
                 modalBedSelect.innerHTML = placeholder + state.beds.map(b =>
-                    `<option value="${b.id}" ${b.id === state.currentBedId ? 'selected' : ''}>${b.ward} • ${b.room} (${b.bed})</option>`
+                    `<option value="${b.id}" ${b.id === currentSelected ? 'selected' : ''}>${b.ward} • ${b.room} (${b.bed})</option>`
                 ).join('');
-                modalBedSelect.disabled = lockBedSelection && Boolean(state.currentBedId);
+                if (lockBedSelection && Boolean(state.currentBedId)) {
+                    modalBedSelect.disabled = true;
+                }
             }
-            document.getElementById('modal-safety').classList.remove('hidden');
         }
 
         function closeSafetyModal() {
@@ -1712,6 +1715,7 @@
             const bedObj = state.beds.find(b => b.id === state.currentBedId) || state.beds[0];
             const total = state.cart.reduce((sum, i) => sum + (i.price * i.qty), 0);
             const now = new Date();
+            const dateStr = now.toLocaleDateString('th-TH');
             const timeStr = now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
 
             const newOrder = {
@@ -1727,8 +1731,8 @@
                 total: total,
                 paymentMethod: payRadio ? payRadio.value : 'COD',
                 paymentStatus: 'UNPAID',
-                trayReturned: false,
                 status: 'NEW',
+                date: dateStr,
                 time: timeStr,
                 createdAt: Date.now()
             };
@@ -1751,7 +1755,7 @@
 
             const statusLabels = {
                 'NEW': { text: 'ส่งออเดอร์แล้ว (รอครัวรับ)', color: 'bg-amber-100 text-amber-800' },
-                'PREPARING': { text: 'กำลังปรุง & จัดใส่ภาชนะเมลามีน', color: 'bg-blue-100 text-blue-800' },
+                'PREPARING': { text: 'กำลังปรุง & จัดชุดอาหาร', color: 'bg-blue-100 text-blue-800' },
                 'DELIVERING': { text: 'พนักงานกำลังนำอาหารไปส่งที่เตียง', color: 'bg-purple-100 text-purple-800' }
             };
 
@@ -1804,20 +1808,16 @@
             const newOrders = state.orders.filter(o => o.status === 'NEW');
             const prepOrders = state.orders.filter(o => o.status === 'PREPARING');
             const delivOrders = state.orders.filter(o => o.status === 'DELIVERING');
-            const trayPendingOrders = state.orders.filter(o => o.status === 'COMPLETED' && !o.trayReturned);
             const compOrders = state.orders.filter(o => o.status === 'COMPLETED');
             const totalRev = compOrders.reduce((s, o) => s + o.total, 0);
 
             document.getElementById('kds-stat-new').innerText = newOrders.length;
             document.getElementById('kds-stat-prep').innerText = prepOrders.length;
             document.getElementById('kds-stat-deliver').innerText = delivOrders.length;
-            const trayStatEl = document.getElementById('kds-stat-tray');
-            if (trayStatEl) trayStatEl.innerText = trayPendingOrders.length;
             document.getElementById('kds-stat-revenue').innerText = `฿${totalRev}`;
 
             let list = state.orders;
             if (state.kitchenFilter === 'ACTIVE') list = state.orders.filter(o => !['COMPLETED', 'CANCELLED'].includes(o.status));
-            else if (state.kitchenFilter === 'TRAY_PENDING') list = trayPendingOrders;
             else if (state.kitchenFilter !== 'ALL') list = state.orders.filter(o => o.status === state.kitchenFilter);
 
             const grid = document.getElementById('kitchen-orders-grid');
@@ -1829,7 +1829,7 @@
             grid.innerHTML = list.map(o => {
                 const statusConfig = {
                     'NEW': { badge: 'bg-red-100 text-red-700', label: 'ออเดอร์ใหม่', border: 'border-red-300' },
-                    'PREPARING': { badge: 'bg-amber-100 text-amber-800', label: 'กำลังปรุง/จัดถาด', border: 'border-amber-300' },
+                    'PREPARING': { badge: 'bg-amber-100 text-amber-800', label: 'กำลังปรุง/จัดชุด', border: 'border-amber-300' },
                     'DELIVERING': { badge: 'bg-purple-100 text-purple-800', label: 'กำลังนำส่ง', border: 'border-purple-300' },
                     'COMPLETED': { badge: 'bg-emerald-100 text-emerald-800', label: 'ส่งสำเร็จ/รับเงินแล้ว', border: 'border-emerald-200' },
                     'CANCELLED': { badge: 'bg-gray-200 text-gray-700', label: 'ยกเลิกบิลแล้ว', border: 'border-gray-300 opacity-75' }
@@ -1889,7 +1889,7 @@
                             <div class="grid grid-cols-1 gap-1.5">
                                 ${o.status === 'NEW' ? `
                                     <button onclick="advanceOrderStatus('${o.id}', 'PREPARING')" class="w-full py-2.5 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl text-sm shadow-xs">
-                                        รับออเดอร์ & เริ่มปรุง (ภาชนะเมลามีน)
+                                        รับออเดอร์ & เริ่มปรุงอาหาร
                                     </button>
                                 ` : ''}
                                 ${o.status === 'PREPARING' ? `
@@ -1907,11 +1907,6 @@
                                         </button>
                                     </div>
                                 ` : ''}
-                                ${o.status === 'COMPLETED' ? `
-                                    <button onclick="toggleMelamineTrayReturned('${o.id}')" class="w-full py-2 rounded-xl text-xs font-bold border transition ${o.trayReturned ? 'bg-gray-100 text-gray-600 border-gray-200' : 'bg-orange-50 hover:bg-orange-100 text-orange-800 border-orange-300'}">
-                                        ${o.trayReturned ? '<i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i> เก็บภาชนะเมลามีนคืนเรียบร้อยแล้ว' : '<i class="fa-solid fa-utensils mr-1"></i> กดยืนยันเมื่อเก็บภาชนะเมลามีนคืนแล้ว'}
-                                    </button>
-                                ` : ''}
                                 ${['NEW', 'PREPARING', 'DELIVERING'].includes(o.status) ? `
                                     <button onclick="openVoidOrderModal('${o.id}')" class="w-full py-1.5 text-red-500 hover:bg-red-50 rounded-xl text-xs font-semibold">
                                         <i class="fa-solid fa-ban mr-1"></i> ยกเลิกบิลนี้ (Void Order)
@@ -1922,16 +1917,6 @@
                     </div>
                 `;
             }).join('');
-        }
-
-        function toggleMelamineTrayReturned(orderId) {
-            const order = state.orders.find(o => o.id === orderId);
-            if (!order) return;
-            order.trayReturned = !order.trayReturned;
-            logStaffActivity('ติดตามภาชนะเมลามีน', `บิล #${orderId} (${order.bedLabel}) -> ${order.trayReturned ? 'เก็บภาชนะคืนแล้ว' : 'ยกเลิกสถานะเก็บคืน'}`);
-            saveState();
-            renderKitchenView();
-            showToast(order.trayReturned ? `บันทึกเก็บภาชนะเมลามีนบิล #${orderId} คืนแล้ว` : `เปลี่ยนสถานะเป็นรอเก็บภาชนะคืน`);
         }
 
         function openVoidOrderModal(orderId) {
@@ -2006,7 +1991,6 @@
                 const actorName = state.currentStaffUser ? state.currentStaffUser.name : 'เจ้าหน้าที่';
                 order.status = 'COMPLETED';
                 order.paymentStatus = 'PAID';
-                order.trayReturned = false;
                 order.lastHandledBy = actorName;
                 order.completedBy = actorName;
 
@@ -2048,6 +2032,7 @@
 
         // --- 7. THERMAL 80MM PRINTING ---
         let lastPreparedPrintHTML = '';
+        let lastPreparedPrintTitle = 'พิมพ์ใบปะหน้าอาหาร 80mm';
 
         function triggerNativePrintWindow() {
             const printWin = window.open('', '_blank', 'width=380,height=650');
@@ -2057,7 +2042,7 @@
                     <html lang="th">
                     <head>
                         <meta charset="UTF-8">
-                        <title>พิมพ์ใบปะหน้าอาหาร 80mm</title>
+                        <title>${lastPreparedPrintTitle}</title>
                         <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
                         <style>
                             @page { size: 80mm auto; margin: 2mm; }
@@ -2098,6 +2083,8 @@
                 `);
                 printWin.document.close();
             } else {
+                const origTitle = document.title;
+                document.title = lastPreparedPrintTitle;
                 const printArea = document.getElementById('thermal-print-area');
                 printArea.innerHTML = lastPreparedPrintHTML;
                 printArea.querySelectorAll('.slip-qr-target').forEach(function(el) {
@@ -2106,13 +2093,21 @@
                         new QRCode(el, { text: payload, width: 130, height: 130 });
                     }
                 });
-                setTimeout(() => window.print(), 250);
+                setTimeout(() => {
+                    window.print();
+                    setTimeout(() => { document.title = origTitle; }, 500);
+                }, 250);
             }
         }
 
         function printThermalSlip(orderId, copies = 1) {
             const order = state.orders.find(o => o.id === orderId);
             if (!order) return;
+
+            const orderDate = order.date || (order.createdAt ? new Date(order.createdAt).toLocaleDateString('th-TH') : new Date().toLocaleDateString('th-TH'));
+            const safeDate = orderDate.replace(/\//g, '-');
+            const safeTime = (order.time || '').replace(/:/g, '-').replace(/\s+/g, '');
+            lastPreparedPrintTitle = `Order_${order.id}_${safeDate}_${safeTime}`;
 
             const promptPayPayload = generatePromptPayPayload(state.settings.promptpayId, order.total);
             const rHeader = state.settings.receiptHeader || state.settings.hospitalName;
@@ -2122,13 +2117,15 @@
                 <div style="border-bottom: 1px dashed #000; padding-bottom: 8px; margin-bottom: 8px;">
                     <div style="text-align: center; font-weight: bold; font-size: 14px;">${rHeader}</div>
                     ${rSubheader ? `<div style="text-align: center; font-size: 11px; margin-top: 2px;">${rSubheader}</div>` : ''}
-                    <div style="text-align: center; font-size: 11px; margin-top: 2px;">[ ${copyLabel} ] • ภาชนะเมลามีน</div>
-                    <div style="margin-top: 6px; font-size: 13px; font-weight: bold;">บิล #${order.id} (${order.time})</div>
+                    <div style="text-align: center; font-size: 11px; margin-top: 2px;">[ ${copyLabel} ]</div>
+                    <div style="margin-top: 6px; font-size: 13px; font-weight: bold;">บิล #${order.id} • ${orderDate} ${order.time}</div>
                     <div style="font-size: 13px; font-weight: bold; border: 1px solid #000; padding: 3px 5px; margin: 4px 0;">
                         ${order.bedLabel}
                     </div>
                     <div>ผู้รับ: ${order.customerName} (${order.customerPhone})</div>
-                    <div>กลุ่ม: ${order.eaterType}</div>
+                    <div style="font-size: 12px; font-weight: bold; border: 2px solid #000; padding: 4px 6px; margin: 5px 0; text-align: center; background: ${order.eaterType.includes('ผู้ป่วย (') ? '#000' : '#fff'}; color: ${order.eaterType.includes('ผู้ป่วย (') ? '#fff' : '#000'};">
+                        ${order.eaterType.includes('ผู้ป่วย (') ? '★ สำหรับผู้ป่วย (ได้รับอนุญาตจากแพทย์/พยาบาลแล้ว) ★' : 'กลุ่มผู้ทาน: ญาติผู้ป่วย / ผู้เฝ้าไข้'}
+                    </div>
                     ${order.allergy ? `<div style="font-weight:bold;">*** แพ้อาหาร: ${order.allergy} ***</div>` : ''}
                 </div>
                 <div style="border-bottom: 1px dashed #000; padding-bottom: 8px; margin-bottom: 8px;">
@@ -2875,6 +2872,8 @@
             document.getElementById('new-bed-room').value = '';
             document.getElementById('new-bed-num').value = '';
             saveState();
+            renderCustomerView();
+            refreshSafetyModalBeds();
             renderAdminView();
             showToast('สร้างจุดสั่งอาหารและ QR Code เตียงใหม่เรียบร้อย');
         }
