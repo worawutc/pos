@@ -232,10 +232,11 @@
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
                         <input type="text" id="new-menu-name" placeholder="ชื่อเมนูอาหาร *" class="border rounded-xl px-3 py-2">
                         <select id="new-menu-cat" class="border rounded-xl px-3 py-2 bg-white">
-                            <option value="อาหารอ่อน / ข้าวต้ม">อาหารอ่อน / ข้าวต้ม</option>
-                            <option value="ก๋วยเตี๋ยว / เส้น">ก๋วยเตี๋ยว / เส้น</option>
                             <option value="อาหารจานเดียว">อาหารจานเดียว</option>
-                            <option value="เครื่องดื่ม / ของหวาน">เครื่องดื่ม / ของหวาน</option>
+                            <option value="เมนูกับข้าว">เมนูกับข้าว</option>
+                            <option value="โจ๊ก/ข้าวต้ม">โจ๊ก/ข้าวต้ม</option>
+                            <option value="อาหารว่าง / ขนมหวาน">อาหารว่าง / ขนมหวาน</option>
+                            <option value="เครื่องดื่ม">เครื่องดื่ม</option>
                         </select>
                         <input type="number" id="new-menu-price" placeholder="ราคา (บาท) *" class="border rounded-xl px-3 py-2">
                         <input type="text" id="new-menu-tag" placeholder="ป้ายกำกับ (เช่น ไม่เผ็ด, อาหารอ่อน)" class="border rounded-xl px-3 py-2">
@@ -264,9 +265,13 @@
                         <button id="cancel-edit-menu-btn" onclick="cancelEditMenu()" class="hidden bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold rounded-xl px-4 py-2.5 text-sm">
                             ยกเลิกการแก้ไข
                         </button>
+                        <button onclick="importStandard92Menu()" class="ml-auto bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold rounded-xl px-4 py-2.5 text-xs sm:text-sm transition">
+                            <i class="fa-solid fa-cloud-arrow-down mr-1"></i> โหลดรายการอาหารมาตรฐาน (92 เมนู)
+                        </button>
                     </div>
                 </div>
 
+                <!-- Search Bar for Menu Items -->
                 <div class="bg-white p-3.5 rounded-2xl border shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
                     <div class="relative flex-1">
                         <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
@@ -312,6 +317,7 @@
                     </button>
                 </div>
 
+                <!-- Search Bar for Beds & QR -->
                 <div class="bg-white p-3.5 rounded-2xl border shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
                     <div class="relative flex-1">
                         <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
@@ -948,68 +954,137 @@
             { id: 'U03', name: 'พนักงานจัดส่งอาหาร 1', username: 'delivery1', pin: '2222', role: 'KITCHEN' }
         ];
 
-        const DEFAULT_MENU = [
-            {
-                id: 'M01',
-                name: 'ข้าวต้มปลากะพงทรงเครื่อง (สูตรต้มน้ำซุปเข้าเนื้อ)',
-                category: 'อาหารอ่อน / ข้าวต้ม',
-                price: 95,
-                tag: 'อาหารอ่อน • ย่อยง่าย',
-                desc: 'เนื้อปลากะพงสดลวกสุกไร้กลิ่นคาว ต้มรวมกับน้ำซุปสูตรมาตรฐาน โรยขิงซอยและขึ้นฉ่าย',
-                image: 'https://images.unsplash.com/photo-1511910849309-0dffb8785146?auto=format&fit=crop&w=400&q=80',
-                available: true
-            },
-            {
-                id: 'M02',
-                name: 'ก๋วยเตี๋ยวเส้นหมี่น้ำใสหมูสับนุ่ม',
-                category: 'ก๋วยเตี๋ยว / เส้น',
-                price: 75,
-                tag: 'เคี้ยวง่าย • ไม่เผ็ด',
-                desc: 'เส้นหมี่ลวกนุ่มตัดสั้นพอดีคำ พร้อมหมูสับปั้นก้อนนุ่มและผักต้มสุกหั่นซอย',
-                image: 'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=400&q=80',
-                available: true
-            },
-            {
-                id: 'M03',
-                name: 'ข้าวผัดไก่ใส่ไข่ (ไม่ใส่ผงชูรส)',
-                category: 'อาหารจานเดียว',
-                price: 80,
-                tag: 'เมนูยอดนิยมสำหรับญาติ',
-                desc: 'ข้าวหอมมะลิผัดอกไก่และไข่ไก่ ปรุงรสกลมกล่อม เสิร์ฟพร้อมแตงกวาและมะนาว',
-                image: 'https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=400&q=80',
-                available: true
-            },
-            {
-                id: 'M04',
-                name: 'ข้าวกะเพราหมูสับ + ไข่ดาวสุก',
-                category: 'อาหารจานเดียว',
-                price: 85,
-                tag: 'ปรุงสดใหม่',
-                desc: 'ผัดกะเพราหมูสับรสชาติกลมกล่อม (ระบุระดับความเผ็ดได้) เสิร์ฟพร้อมไข่ดาวทอดสุก',
-                image: 'https://images.unsplash.com/photo-1562565652-a0d8f0c59eb4?auto=format&fit=crop&w=400&q=80',
-                available: true
-            },
-            {
-                id: 'M05',
-                name: 'ชุดข้าวสวย + ต้มจืดเต้าหู้หมูสับสาหร่าย',
-                category: 'อาหารจานเดียว',
-                price: 85,
-                tag: 'คล่องคอ • ไม่เผ็ด',
-                desc: 'ต้มจืดเต้าหู้ไข่หมูสับสาหร่ายทะเล เสิร์ฟพร้อมข้าวหอมมะลิร้อนๆ',
-                image: 'https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=400&q=80',
-                available: true
-            },
-            {
-                id: 'M06',
-                name: 'น้ำเก๊กฮวยสมุนไพร (หวานน้อย)',
-                category: 'เครื่องดื่ม / ของหวาน',
-                price: 30,
-                tag: 'หวานน้อย • สดชื่น',
-                desc: 'น้ำเก๊กฮวยต้มสดบรรจุขวดพร้อมดื่ม ควบคุมความหวานตามมาตรฐานโภชนาการ',
-                image: 'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=400&q=80',
-                available: true
-            }
+        const IMG_GARLIC_PORK = 'https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=400&q=80';
+        const IMG_BASIL = 'https://images.unsplash.com/photo-1562565652-a0d8f0c59eb4?auto=format&fit=crop&w=400&q=80';
+        const IMG_FRIED_RICE = 'https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=400&q=80';
+        const IMG_GRILL_CHICKEN = 'https://images.unsplash.com/photo-1598515214211-89d3c73ae83b?auto=format&fit=crop&w=400&q=80';
+        const IMG_FISH = 'https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=400&q=80';
+        const IMG_SHRIMP = 'https://images.unsplash.com/photo-1559742811-822873691df8?auto=format&fit=crop&w=400&q=80';
+        const IMG_VEG_STIR = 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=400&q=80';
+        const IMG_SOUP = 'https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=400&q=80';
+        const IMG_TOMYUM = 'https://images.unsplash.com/photo-1548943487-a2e4e43b4853?auto=format&fit=crop&w=400&q=80';
+        const IMG_PORRIDGE = 'https://images.unsplash.com/photo-1511910849309-0dffb8785146?auto=format&fit=crop&w=400&q=80';
+        const IMG_SALAD_ROLL = 'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=400&q=80';
+        const IMG_DESSERT = 'https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=400&q=80';
+        const IMG_DRINK = 'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=400&q=80';
+
+        const RAW_MENU_ITEMS = [
+            // หมวด 1: อาหารจานเดียว
+            ['ข้าว+หมูกระเทียม', 'อาหารจานเดียว', 100, IMG_GARLIC_PORK, 'อาหารจานเดียว • ปรุงสด'],
+            ['ข้าว+ไก่กระเทียม', 'อาหารจานเดียว', 100, IMG_GARLIC_PORK, 'อาหารจานเดียว • ปรุงสด'],
+            ['ข้าว+กุ้งกระเทียม', 'อาหารจานเดียว', 110, IMG_SHRIMP, 'อาหารจานเดียว • ซีฟู้ด'],
+            ['ข้าว+ปลากะพงกระเทียม', 'อาหารจานเดียว', 110, IMG_FISH, 'อาหารจานเดียว • เนื้อปลา'],
+            ['ข้าว+กะเพราหมูสับ', 'อาหารจานเดียว', 100, IMG_BASIL, 'เมนูยอดนิยม'],
+            ['ข้าว+กะเพราไก่', 'อาหารจานเดียว', 100, IMG_BASIL, 'เมนูยอดนิยม'],
+            ['ข้าว+กะเพรากุ้ง', 'อาหารจานเดียว', 110, IMG_BASIL, 'ซีฟู้ด • ปรุงสด'],
+            ['ข้าวผัดหมู', 'อาหารจานเดียว', 100, IMG_FRIED_RICE, 'ไม่เผ็ด • ทานง่าย'],
+            ['ข้าวผัดไก่', 'อาหารจานเดียว', 100, IMG_FRIED_RICE, 'ไม่เผ็ด • ทานง่าย'],
+            ['ข้าวผัดกุ้ง', 'อาหารจานเดียว', 110, IMG_FRIED_RICE, 'ไม่เผ็ด • ซีฟู้ด'],
+            ['ข้าว+อกไก่ย่าง', 'อาหารจานเดียว', 100, IMG_GRILL_CHICKEN, 'สุขภาพ • ไขมันต่ำ'],
+            ['ข้าว+ไก่เต๋าเทอริยากิ', 'อาหารจานเดียว', 100, IMG_GRILL_CHICKEN, 'รสกลมกล่อม • ไม่เผ็ด'],
+            ['ข้าว+หมูสับคั่วพริกเกลือ', 'อาหารจานเดียว', 100, IMG_GARLIC_PORK, 'ปรุงสดใหม่'],
+            ['ข้าว+กุ้งคั่วพริกเกลือ', 'อาหารจานเดียว', 110, IMG_SHRIMP, 'ซีฟู้ด • ปรุงสด'],
+            ['ข้าว+ไก่ผัดผงกะหรี่', 'อาหารจานเดียว', 100, IMG_FRIED_RICE, 'หอมเครื่องเทศ • ไม่เผ็ด'],
+            ['ข้าว+กุ้งผัดผงกะหรี่', 'อาหารจานเดียว', 110, IMG_SHRIMP, 'หอมเครื่องเทศ • ซีฟู้ด'],
+            ['ข้าว+ไข่เจียวหมูสับ', 'อาหารจานเดียว', 100, IMG_FRIED_RICE, 'ไม่เผ็ด • ทานง่าย'],
+            ['ข้าว+ไก่สับผัดขิง', 'อาหารจานเดียว', 100, IMG_GARLIC_PORK, 'หอมขิง • เพื่อสุขภาพ'],
+            ['ข้าว+ผัดเผ็ดปเมจินหมูสับ', 'อาหารจานเดียว', 100, IMG_BASIL, 'รสจัดจ้าน'],
+            ['ข้าว+ปลานิลทอดผัดขึ้นฉ่าย', 'อาหารจานเดียว', 100, IMG_FISH, 'เมนูเนื้อปลา'],
+            ['ข้าว+หมูสับอบ', 'อาหารจานเดียว', 100, IMG_GARLIC_PORK, 'นุ่ม • ไม่เผ็ด'],
+            ['ข้าว+คั่วกลิ้งหมูสับ', 'อาหารจานเดียว', 100, IMG_BASIL, 'อาหารปักษ์ใต้'],
+            ['ข้าว+สะโพกไก่นึ่งสมุนไพร', 'อาหารจานเดียว', 100, IMG_GRILL_CHICKEN, 'นึ่งสมุนไพร • สุขภาพ'],
+            ['ข้าว+ปีกบนไก่ต้มซีอิ๊ว', 'อาหารจานเดียว', 100, IMG_GRILL_CHICKEN, 'เปื่อยนุ่ม • ไม่เผ็ด'],
+            ['ข้าว+หมูแดงย่างน้ำมันงา', 'อาหารจานเดียว', 100, IMG_GARLIC_PORK, 'หอมน้ำมันงา • ไม่เผ็ด'],
+            ['ข้าว+ปลากะพงทอดราดซอสน้ำปลา', 'อาหารจานเดียว', 110, IMG_FISH, 'เมนูแนะนำ • เนื้อปลา'],
+            ['ข้าว+หมูผัดกะปิ', 'อาหารจานเดียว', 100, IMG_BASIL, 'หอมกะปิ • ปรุงสด'],
+            ['ข้าว+ผัดพริกขิงหมู', 'อาหารจานเดียว', 100, IMG_BASIL, 'ปรุงสดใหม่'],
+            ['ข้าว+กุ้งผัดไข่ขึ้นฉ่าย', 'อาหารจานเดียว', 110, IMG_SHRIMP, 'ไม่เผ็ด • ซีฟู้ด'],
+
+            // หมวด 2: เมนูกับข้าว
+            ['ผัดคะน้าหมู', 'เมนูกับข้าว', 100, IMG_VEG_STIR, 'กับข้าว • ผัดผัก'],
+            ['ผัดคะน้าไก่', 'เมนูกับข้าว', 100, IMG_VEG_STIR, 'กับข้าว • ผัดผัก'],
+            ['ผัดกะหล่ำปลีหมู', 'เมนูกับข้าว', 100, IMG_VEG_STIR, 'กับข้าว • ไม่เผ็ด'],
+            ['ผัดกะหล่ำปลีไก่', 'เมนูกับข้าว', 100, IMG_VEG_STIR, 'กับข้าว • ไม่เผ็ด'],
+            ['กะหล่ำปลีผัดไข่', 'เมนูกับข้าว', 100, IMG_VEG_STIR, 'กับข้าว • ทานง่าย'],
+            ['กะหล่ำปลีผัดน้ำมันหอย', 'เมนูกับข้าว', 100, IMG_VEG_STIR, 'กับข้าว • ผัดผัก'],
+            ['หมูผัดพริกหยวก', 'เมนูกับข้าว', 100, IMG_VEG_STIR, 'กับข้าว • ปรุงสด'],
+            ['ไก่ผัดพริกหยวก', 'เมนูกับข้าว', 100, IMG_VEG_STIR, 'กับข้าว • ปรุงสด'],
+            ['หมูปั้นก้อนทอด', 'เมนูกับข้าว', 100, IMG_GARLIC_PORK, 'กับข้าว • ทอดกรอบ'],
+            ['ไก่ทอดเกลือ', 'เมนูกับข้าว', 100, IMG_GRILL_CHICKEN, 'กับข้าว • ทอดกรอบ'],
+            ['ไส้กรอกทอด', 'เมนูกับข้าว', 100, IMG_GRILL_CHICKEN, 'กับข้าว • ทานเล่น'],
+            ['นักเกตไก่ทอด', 'เมนูกับข้าว', 100, IMG_GRILL_CHICKEN, 'กับข้าว • ทานเล่น'],
+            ['ทอดมันกุ้ง', 'เมนูกับข้าว', 110, IMG_SHRIMP, 'กับข้าว • ซีฟู้ด'],
+            ['อกไก่ย่าง', 'เมนูกับข้าว', 100, IMG_GRILL_CHICKEN, 'กับข้าว • สุขภาพ'],
+            ['อกไก่เต๋าเทอริยากิ', 'เมนูกับข้าว', 100, IMG_GRILL_CHICKEN, 'กับข้าว • ไม่เผ็ด'],
+            ['หมูหวาน', 'เมนูกับข้าว', 100, IMG_GARLIC_PORK, 'กับข้าว • รสกลมกล่อม'],
+            ['ไก่หวาน', 'เมนูกับข้าว', 100, IMG_GRILL_CHICKEN, 'กับข้าว • รสกลมกล่อม'],
+            ['ปลากะพงกระเทียม', 'เมนูกับข้าว', 110, IMG_FISH, 'กับข้าว • เนื้อปลา'],
+            ['กุ้งกระเทียม', 'เมนูกับข้าว', 110, IMG_SHRIMP, 'กับข้าว • ซีฟู้ด'],
+            ['หมูกระเทียม', 'เมนูกับข้าว', 100, IMG_GARLIC_PORK, 'กับข้าว • ปรุงสด'],
+            ['ไก่กระเทียม', 'เมนูกับข้าว', 100, IMG_GRILL_CHICKEN, 'กับข้าว • ปรุงสด'],
+            ['ต้มยำไก่', 'เมนูกับข้าว', 100, IMG_TOMYUM, 'กับข้าว • ต้มยำ'],
+            ['ต้มยำกุ้ง', 'เมนูกับข้าว', 110, IMG_TOMYUM, 'กับข้าว • ต้มยำ'],
+            ['ต้มยำปลากะพง', 'เมนูกับข้าว', 110, IMG_TOMYUM, 'กับข้าว • ต้มยำ'],
+            ['แกงจืดเต้าหู้ไข่หมูสับ', 'เมนูกับข้าว', 100, IMG_SOUP, 'กับข้าว • ซดคล่องคอ'],
+            ['ไก่สับผัดขิง', 'เมนูกับข้าว', 100, IMG_GARLIC_PORK, 'กับข้าว • หอมขิง'],
+            ['ผัดเผ็ดปเมจินหมูสับ', 'เมนูกับข้าว', 100, IMG_BASIL, 'กับข้าว • รสจัดจ้าน'],
+            ['ผัดผักสามสหาย', 'เมนูกับข้าว', 100, IMG_VEG_STIR, 'กับข้าว • ผัดผักรวม'],
+            ['แกงจืดกระดูกหมูอ่อนเยื่อไผ่', 'เมนูกับข้าว', 100, IMG_SOUP, 'กับข้าว • ซดคล่องคอ'],
+            ['แกงส้มผักรวมกุ้ง', 'เมนูกับข้าว', 110, IMG_TOMYUM, 'กับข้าว • แกงไทย'],
+            ['ปลานิลทอดผัดขึ้นฉ่าย', 'เมนูกับข้าว', 100, IMG_FISH, 'กับข้าว • เนื้อปลา'],
+            ['หมูทอดชาววัง', 'เมนูกับข้าว', 100, IMG_GARLIC_PORK, 'กับข้าว • เมนูแนะนำ'],
+            ['คั่วกลิ้งหมูสับ', 'เมนูกับข้าว', 100, IMG_BASIL, 'กับข้าว • อาหารใต้'],
+            ['ปลากะพงนึ่งซีอิ๊ว', 'เมนูกับข้าว', 110, IMG_FISH, 'กับข้าว • เพื่อสุขภาพ'],
+            ['ต้มยำกระดูกหมูอ่อน', 'เมนูกับข้าว', 100, IMG_TOMYUM, 'กับข้าว • ต้มยำ'],
+            ['ฟองเต้าหู้ข้าวโพดทอด (น้ำจิ้มมะขาม)', 'เมนูกับข้าว', 100, IMG_VEG_STIR, 'กับข้าว • ทอดกรอบ'],
+            ['สะโพกไก่ย่าง', 'เมนูกับข้าว', 100, IMG_GRILL_CHICKEN, 'กับข้าว • ย่างหอม'],
+            ['ปีกบนไก่ทอด', 'เมนูกับข้าว', 100, IMG_GRILL_CHICKEN, 'กับข้าว • ทอดกรอบ'],
+            ['สะโพกไก่นึ่งสมุนไพร', 'เมนูกับข้าว', 100, IMG_GRILL_CHICKEN, 'กับข้าว • นึ่งสมุนไพร'],
+            ['หมูทอดแดดเดียว', 'เมนูกับข้าว', 100, IMG_GARLIC_PORK, 'กับข้าว • ทอดกรอบ'],
+            ['ต้มซุปปีกบนไก่', 'เมนูกับข้าว', 100, IMG_SOUP, 'กับข้าว • ซดคล่องคอ'],
+            ['หมูสับอบ', 'เมนูกับข้าว', 100, IMG_GARLIC_PORK, 'กับข้าว • นุ่มทานง่าย'],
+            ['ไก่ผัดผงกะหรี่', 'เมนูกับข้าว', 100, IMG_FRIED_RICE, 'กับข้าว • หอมเครื่องเทศ'],
+            ['กุ้งผัดไข่ขึ้นฉ่าย', 'เมนูกับข้าว', 110, IMG_SHRIMP, 'กับข้าว • ไม่เผ็ด'],
+            ['หมูผัดกะปิ', 'เมนูกับข้าว', 100, IMG_BASIL, 'กับข้าว • หอมกะปิ'],
+            ['ไก่ทอดหาดใหญ่', 'เมนูกับข้าว', 100, IMG_GRILL_CHICKEN, 'กับข้าว • หอมเจียว'],
+            ['ไข่ลูกสะใภ้', 'เมนูกับข้าว', 100, IMG_SOUP, 'กับข้าว • รสกลมกล่อม'],
+            ['เต้าหู้ปลาคั่วพริกเกลือ', 'เมนูกับข้าว', 100, IMG_FISH, 'กับข้าว • ปรุงสด'],
+            ['เต้าหู้ปลานึ่ง (น้ำจิ้มซีฟู้ด)', 'เมนูกับข้าว', 100, IMG_FISH, 'กับข้าว • นึ่งสุขภาพ'],
+
+            // หมวด 3: โจ๊ก/ข้าวต้ม
+            ['ข้าวต้มหมูปั้นก้อน', 'โจ๊ก/ข้าวต้ม', 100, IMG_PORRIDGE, 'อาหารอ่อน • ย่อยง่าย'],
+            ['ข้าวต้มไก่ปั้นก้อน', 'โจ๊ก/ข้าวต้ม', 100, IMG_PORRIDGE, 'อาหารอ่อน • ย่อยง่าย'],
+            ['ข้าวต้มไก่ชิ้น', 'โจ๊ก/ข้าวต้ม', 100, IMG_PORRIDGE, 'อาหารอ่อน • ย่อยง่าย'],
+            ['ข้าวต้มกุ้ง', 'โจ๊ก/ข้าวต้ม', 110, IMG_PORRIDGE, 'อาหารอ่อน • ซีฟู้ด'],
+            ['ข้าวต้มปลากะพง', 'โจ๊ก/ข้าวต้ม', 110, IMG_PORRIDGE, 'อาหารอ่อน • เนื้อปลา'],
+            ['โจ๊กหมูปั้นก้อน', 'โจ๊ก/ข้าวต้ม', 100, IMG_PORRIDGE, 'อาหารอ่อน • เนื้อเนียน'],
+            ['โจ๊กไก่ปั้นก้อน', 'โจ๊ก/ข้าวต้ม', 100, IMG_PORRIDGE, 'อาหารอ่อน • เนื้อเนียน'],
+            ['โจ๊กกุ้ง', 'โจ๊ก/ข้าวต้ม', 110, IMG_PORRIDGE, 'อาหารอ่อน • ซีฟู้ด'],
+            ['โจ๊กปลากะพง', 'โจ๊ก/ข้าวต้ม', 110, IMG_PORRIDGE, 'อาหารอ่อน • เนื้อปลา'],
+
+            // หมวด 4: อาหารว่าง / ขนมหวาน
+            ['สลัดโรลอกไก่', 'อาหารว่าง / ขนมหวาน', 100, IMG_SALAD_ROLL, 'อาหารว่าง • สุขภาพ'],
+            ['สลัดโรลไส้กรอก', 'อาหารว่าง / ขนมหวาน', 100, IMG_SALAD_ROLL, 'อาหารว่าง • ทานเล่น'],
+            ['บัวลอยเผือก', 'อาหารว่าง / ขนมหวาน', 65, IMG_DESSERT, 'ขนมหวานไทย'],
+            ['สาคูถั่วดำ', 'อาหารว่าง / ขนมหวาน', 65, IMG_DESSERT, 'ขนมหวานไทย'],
+            ['กล้วยไข่บวดชี', 'อาหารว่าง / ขนมหวาน', 65, IMG_DESSERT, 'ขนมหวานไทย'],
+
+            // หมวด 5: เครื่องดื่ม
+            ['นมถั่วเหลือง (ขั้นต่ำ 2 ขวด)', 'เครื่องดื่ม', 50, IMG_DRINK, 'เครื่องดื่มสุขภาพ • แพ็ก 2 ขวด'],
+            ['น้ำฟักทอง (ขั้นต่ำ 2 ขวด)', 'เครื่องดื่ม', 50, IMG_DRINK, 'เครื่องดื่มสุขภาพ • แพ็ก 2 ขวด'],
+            ['น้ำข้าวโพด (ขั้นต่ำ 2 ขวด)', 'เครื่องดื่ม', 50, IMG_DRINK, 'เครื่องดื่มสุขภาพ • แพ็ก 2 ขวด']
         ];
+
+        const DEFAULT_MENU = RAW_MENU_ITEMS.map((item, idx) => ({
+            id: 'M' + String(idx + 1).padStart(3, '0'),
+            name: item[0],
+            category: item[1],
+            price: item[2],
+            image: item[3],
+            tag: item[4],
+            desc: `${item[0]} (${item[1]}) ปรุงสดใหม่ตามมาตรฐานหน่วยโภชนาการ`,
+            available: true
+        }));
 
         function safeLoadJSON(key, fallback) {
             try {
@@ -2781,6 +2856,22 @@
             saveState();
             renderAdminView();
             showToast('ลบเมนูอาหารแล้ว');
+        }
+
+        function importStandard92Menu() {
+            const existingNames = new Set(state.menu.map(m => m.name.trim()));
+            let addedCount = 0;
+            DEFAULT_MENU.forEach(item => {
+                if (!existingNames.has(item.name.trim())) {
+                    state.menu.push({ ...item, id: 'M' + Date.now().toString().slice(-4) + Math.floor(Math.random() * 99) });
+                    addedCount++;
+                }
+            });
+            logStaffActivity('นำเข้ารายการอาหารมาตรฐาน', `เพิ่มเมนูอาหารใหม่จากตารางมาตรฐาน ${addedCount} รายการ (รวมทั้งหมด ${state.menu.length} เมนู)`);
+            saveState(true);
+            renderAdminView();
+            renderCustomerView();
+            showToast(addedCount > 0 ? `เพิ่มเมนูอาหารใหม่ ${addedCount} รายการ และซิงค์ขึ้น Cloud เรียบร้อย!` : 'รายการอาหารครบทั้ง 92 เมนูในระบบอยู่แล้วครับ');
         }
 
         function addNewBed() {
